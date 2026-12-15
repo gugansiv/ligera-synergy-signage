@@ -1,3 +1,4 @@
+import { publishSchedule } from './publish-schedule.js';
 import { customer } from './customer.js';
 import { localDate } from '../lib/playback.js';
 import { openLink, closeLink } from './wifi.js';
@@ -154,8 +155,15 @@ async function refresh() {
     queueMicrotask(() => pairForm(code));
   }
 }
-async function save(cmd) {
-  await api('workspace', { ...cmd, version: state.version });
+async function save(cmd, original = state) {
+  if (cmd.action === 'program') {
+    await publishSchedule(api, original, cmd, () => {
+      // Keep the current form bound to its initial snapshot while the list updates.
+      refresh().catch((error) => notice(error.message));
+    });
+  } else {
+    await api('workspace', { ...cmd, version: original.version });
+  }
   modal.close();
   await refresh();
   notice('Saved to the studio.');
@@ -965,7 +973,16 @@ async function act(action, id, kind) {
   }
   if (['display', 'group', 'members', 'program', 'groupSchedule'].includes(action)) {
     const { productionTools } = await import('./production.js');
-    const tools = productionTools({ state, form, label, field, options, save, esc });
+    const original = state;
+    const tools = productionTools({
+      state,
+      form,
+      label,
+      field,
+      options,
+      save: (cmd) => save(cmd, original),
+      esc,
+    });
     if (action === 'display') return tools.display(id);
     if (action === 'group' || action === 'members') {
       if (!state.screens.length) throw Error('Register a screen first.');

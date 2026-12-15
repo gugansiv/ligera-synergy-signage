@@ -1,3 +1,4 @@
+import { readForUpdate, writeSnapshot } from '../lib/workspace-store.js';
 import { eligible, activeBroadcast, localDate } from '../lib/playback.js';
 import { deviceLogin } from '../lib/admin-device.js';
 import { mapLimited, playbackEvents, sendError } from '../lib/operations.js';
@@ -95,8 +96,12 @@ export default async function handler(req, res) {
       fail('Method not allowed.', 405);
     }
     // A successful preview build does not guarantee its storage integration is connected.
-    if (process.env.VERCEL_ENV === 'preview' && route !== 'health' && route !== 'logout' &&
-        !process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    if (
+      process.env.VERCEL_ENV === 'preview' &&
+      route !== 'health' &&
+      route !== 'logout' &&
+      !process.env.BLOB_READ_WRITE_TOKEN?.trim()
+    ) {
       return res.status(503).json({
         code: 'PREVIEW_STORAGE_MISSING',
         error: 'This preview needs its own private storage connection. Contact the project owner.',
@@ -214,7 +219,8 @@ export default async function handler(req, res) {
     if (route === 'reports') requireAccess(ctx, 'reports');
     const studio = ctx?.studio || playerStudio(route === 'feed' ? req.query.screen : b.screen);
     const path = workspacePath(studio);
-    const state = await read(path);
+    const state =
+      route === 'workspace' && method === 'POST' ? await readForUpdate(path) : await read(path);
     const data = state?.data || empty();
     if (route === 'workspace' && method === 'GET') {
       // Only the live views need a separate storage read for each display.
@@ -263,12 +269,7 @@ export default async function handler(req, res) {
       if (uploadedMedia && studio === home)
         data.assets.find((a) => a.path === b.path).url = uploadedMedia.url;
       try {
-        await put(path, JSON.stringify(data), {
-          access: 'private',
-          contentType: 'application/json',
-          allowOverwrite: Boolean(state),
-          ...(state ? { ifMatch: state.etag } : {}),
-        });
+        await writeSnapshot(path, data, state);
       } catch (e) {
         if (/precondition|already exists|already_exists/i.test(e.name + ' ' + e.message))
           fail('Workspace changed. Refresh and retry.', 409);
@@ -296,7 +297,7 @@ export default async function handler(req, res) {
       await authorizePlayerStudio(studio);
       const events = playbackEvents(b, data.assets);
       const logPath = 'reports/' + sc.id + '.json',
-        last = await read(logPath),
+        last = await readForUpdate(logPath),
         history = last?.data || { batches: [], events: [] };
       if (history.batches.includes(b.batch)) return res.json({ received: true });
       const entry = {
@@ -304,12 +305,7 @@ export default async function handler(req, res) {
         events: [...history.events, ...events].slice(-500),
       };
       try {
-        await put(logPath, JSON.stringify(entry), {
-          access: 'private',
-          contentType: 'application/json',
-          allowOverwrite: !!last,
-          ...(last ? { ifMatch: last.etag } : {}),
-        });
+        await writeSnapshot(logPath, entry, last);
       } catch (e) {
         if (/precondition|already exists/i.test(e.name + ' ' + e.message))
           fail('Concurrent report; retry.', 409);
