@@ -1,3 +1,4 @@
+import { browserId } from '../lib/player-seat.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localLink } from '../lib/local-link.js';
@@ -31,10 +32,25 @@ test('online link enforces screen identity, permissions, studio isolation, ticke
     active: async () => {},
     limit: async () => {},
   };
-  const call = (body, key) => localLink({ headers: { 'x-screen-key': key }, body }, {}, deps);
+  let cookie;
+  const res = {
+    setHeader: (_, value) => {
+      cookie = value.split(';')[0];
+    },
+  };
+  const call = (body, key) =>
+    localLink({ headers: { 'x-screen-key': key, cookie }, body }, res, deps);
   const start = { action: 'wifi-start', screen: screen.id, sdp };
   await assert.rejects(call(start, 'bad'), { status: 403 });
   const key = screenKey(screen);
+  await assert.rejects(call(start, key), { status: 402 });
+  const browser = browserId({ headers: {} }, res);
+  store.set('status/' + screen.id + '.json', { data: { browser, version: 1 } });
+  const foreign = { ...deps, read: async () => ({ data: { screens: [{ id: 'first' }, screen] } }) };
+  await assert.rejects(
+    localLink({ headers: { 'x-screen-key': key, cookie }, body: start }, res, foreign),
+    { status: 402 }
+  );
   const { code, ticket } = await call(start, key);
   const get = { action: 'wifi-offer', code };
   ctx.studio = 'other';

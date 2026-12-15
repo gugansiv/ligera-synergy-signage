@@ -1,3 +1,5 @@
+import { readForUpdate } from '../lib/workspace-store.js';
+import { requireLicence } from '../lib/licensing.js';
 import { localLink } from '../lib/local-link.js';
 import { sendError } from '../lib/operations.js';
 import { prepareBrowserSession } from '../lib/browser-session.js';
@@ -47,7 +49,7 @@ export default async function kiosk(req, res) {
       requireAccess(ctx, 'screens');
     } else if (action !== 'poll') fail('Unknown pairing action.');
     const name = path(normalizeCode(code));
-    const stored = await read(name);
+    const stored = action === 'approve' ? await readForUpdate(name) : await read(name);
     validateChallenge(stored?.data);
     const record = stored.data;
     if (action === 'check') {
@@ -63,6 +65,7 @@ export default async function kiosk(req, res) {
     const id = action === 'approve' ? screen : record.screen;
     const target = workspace?.data.screens.find((s) => s.id === id);
     if (!target) fail('Register the screen in Studio first.', 404);
+    requireLicence(workspace.data, id);
     if (action === 'approve') {
       if (record.screen && record.screen !== id)
         fail('Another screen already used this code.', 409);
@@ -75,7 +78,7 @@ export default async function kiosk(req, res) {
             screen: id,
             version: target.pairVersion,
           }),
-          { ...options, ifMatch: stored.etag, allowOverwrite: true }
+          { ...options, ifMatch: stored.writeTag, allowOverwrite: true }
         );
       return res.json({ status: 'approved' });
     }

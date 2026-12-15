@@ -225,7 +225,13 @@ const options = (list, v) =>
     .join('');
 const listName = (id) => state.playlists.find((x) => x.id === id)?.name || 'Unassigned';
 const seen = (sc) =>
-  !sc.lastSeen ? 'Awaiting player' : Date.now() - sc.lastSeen < 360000 ? 'Online' : 'Offline';
+  sc.licensed === false
+    ? 'Licence required'
+    : !sc.lastSeen
+      ? 'Awaiting player'
+      : Date.now() - sc.lastSeen < 360000
+        ? 'Online'
+        : 'Offline';
 let accountList = null;
 const sections = [
   'Overview',
@@ -564,6 +570,15 @@ function pairingFields(code, required) {
   );
 }
 function registerScreen(code = '') {
+  if (state.screens.length >= (state.licence?.limit ?? 1))
+    return dialog(
+      'Screen limit reached',
+      '<p>Your first screen is free. Each extra screen needs a £2/month licence.</p>' +
+        '<p>To replace a TV, open its Player link, revoke the old link and pair the new TV.</p>' +
+        (state.global || state.role === 'owner'
+          ? '<p>Open Licences to manage your allowance.</p>'
+          : '<p>Contact your business owner for more screens.</p>')
+    );
   const registrationId = crypto.randomUUID();
   let savedId = null;
   const fields =
@@ -607,12 +622,18 @@ function registerScreen(code = '') {
 }
 function pairForm(code = '', target = null) {
   if (!state.screens.length) return registerScreen(code);
+  if (target?.licensed === false) return notice('This screen needs an additional licence.');
   const selection = target
     ? '<p>Screen <strong>' + esc(target.name) + '</strong> · ' + esc(target.location || '') + '</p>'
-    : label('Screen', '<select name="screen">' + options(state.screens) + '</select>');
+    : label(
+        'Screen',
+        '<select name="screen">' +
+          options(state.screens.filter((s) => s.licensed !== false)) +
+          '</select>'
+      );
   const fields =
     selection +
-    '<p>Match the code shown on the TV before approving.</p>' +
+    '<p>Match the TV code. To switch devices, revoke the old player link first.</p>' +
     pairingFields(code, true);
   form(target ? 'Pair this screen' : 'Pair a display', fields, 'Connect display', async (fd) => {
     await api('kiosk', {
@@ -1181,7 +1202,7 @@ async function act(action, id, kind) {
       url = studioOrigin + '/player.html#' + new URLSearchParams(d).toString();
     dialog(
       'Connect this screen',
-      '<p>Open this private link in the screen’s browser. It can read only this screen’s playlist.</p>' +
+      '<p>Only the first browser to open this link can play this screen. To switch devices or reset a cleared browser, revoke this link and pair again.</p>' +
         label('Player URL', '<input readonly id="link" value="' + esc(url) + '">') +
         '<div class="row"><button id="copy">Copy link</button><a class="button" rel="noreferrer" target="_blank" href="' +
         esc(url) +

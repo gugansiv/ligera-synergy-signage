@@ -1,3 +1,5 @@
+import { browserId, claim } from '../lib/player-seat.js';
+import { allowance, applyCommand, licensed, pausedFeed, requireLicence } from '../lib/licensing.js';
 import { readForUpdate, writeSnapshot } from '../lib/workspace-store.js';
 import { eligible, activeBroadcast, localDate } from '../lib/playback.js';
 import { deviceLogin } from '../lib/admin-device.js';
@@ -12,7 +14,7 @@ import { limitPublicRequest } from '../lib/rate-limit.js';
 import { publicTicket, support } from '../lib/support.js';
 import { arrangeAdverts, zones } from '../lib/presentation.js';
 import { createHash, randomUUID } from 'node:crypto';
-import { put, get, head, issueSignedToken, presignUrl } from '@vercel/blob';
+import { get, head, issueSignedToken, presignUrl } from '@vercel/blob';
 import { handleUpload } from '@vercel/blob/client';
 import { may, requiredAccess } from '../lib/access.js';
 import {
@@ -33,7 +35,7 @@ import {
   profile,
 } from '../lib/accounts.js';
 import { admin, screenKey, device, sign } from '../lib/auth.js';
-import { empty, update, currentList, fail, types } from '../lib/model.js';
+import { empty, currentList, fail, types } from '../lib/model.js';
 
 async function read(path) {
   const r = await get(path, { access: 'private', useCache: false });
@@ -211,7 +213,9 @@ export default async function handler(req, res) {
       fail('Select a business first.', 410);
     }
     if (route === 'workspace' && method === 'POST') {
-      if (['broadcast', 'cancelBroadcast'].includes(b.action)) {
+      if (b.action === 'licence') {
+        if (!ctx.global) fail('Platform administrator required.', 403);
+      } else if (['broadcast', 'cancelBroadcast'].includes(b.action)) {
         if (!ctx.global && ctx.role !== 'owner') fail('Business owner permission required.', 403);
       } else requireAccess(ctx, requiredAccess(b.action, b.kind));
     }
@@ -231,9 +235,11 @@ export default async function handler(req, res) {
             ...sc,
             lastSeen: (await read('status/' + sc.id + '.json'))?.data.time || null,
           }));
+      const licence = allowance(data);
       return res.json({
         ...data,
-        screens,
+        licence,
+        screens: screens.map((sc, index) => ({ ...sc, licensed: index < licence.limit })),
         ...ctx,
         ...(summary && screens.length ? { deferredStatus: true } : {}),
         wifiKey: may(ctx, 'screens') && may(ctx, 'media') ? sign('wifi-link.' + studio) : undefined,
@@ -265,7 +271,7 @@ export default async function handler(req, res) {
         if (uploadedMedia.pathname !== b.path || uploadedMedia.contentType !== b.mime)
           fail('File type does not match the upload.');
       }
-      update(data, b, screenId || randomUUID());
+      applyCommand(data, b, screenId || randomUUID(), ctx);
       if (uploadedMedia && studio === home)
         data.assets.find((a) => a.path === b.path).url = uploadedMedia.url;
       try {
@@ -280,6 +286,7 @@ export default async function handler(req, res) {
     if (route === 'pair' && method === 'POST') {
       const sc = data.screens.find((x) => x.id === b.id);
       if (!sc) fail('Screen not found.', 404);
+      requireLicence(data, sc.id);
       return res.json({ id: sc.id, key: screenKey(sc) });
     }
     if (route === 'preview' && method === 'GET') {
@@ -295,6 +302,7 @@ export default async function handler(req, res) {
       const sc = data.screens.find((x) => x.id === b.screen);
       device(req, sc);
       await authorizePlayerStudio(studio);
+      requireLicence(data, sc.id);
       const events = playbackEvents(b, data.assets);
       const logPath = 'reports/' + sc.id + '.json',
         last = await readForUpdate(logPath),
@@ -326,13 +334,13 @@ export default async function handler(req, res) {
       const sc = data.screens.find((x) => x.id === req.query.screen);
       device(req, sc);
       await authorizePlayerStudio(studio);
-      const key = 'status/' + sc.id + '.json';
-      const last = await read(key);
-      if (!last || Date.now() - last.data.time >= 240000)
-        await put(key, JSON.stringify({ time: Date.now() }), {
-          access: 'private',
-          allowOverwrite: true,
-        });
+      if (!licensed(data, sc.id)) return res.json(pausedFeed());
+      if (!(await claim(sc, browserId(req, res), read)))
+        return res.json(
+          pausedFeed(
+            'This screen is paired to another player. Revoke the old link in Studio to switch devices.'
+          )
+        );
       const list = data.playlists.find((p) => p.id === currentList(sc));
       const now = new Date();
       const today = localDate(now);

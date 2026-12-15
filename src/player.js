@@ -294,6 +294,7 @@ function retireMedia() {
   releaseMedia = null;
 }
 async function applySaved(record) {
+  if (paused) return;
   const request = ++playbackGeneration;
   const copy = await materialize(record);
   if (
@@ -394,7 +395,7 @@ wifiButton.onclick = () => {
     screen: pair.id,
     secret: wifiKey,
     onSave: (record) => {
-      if (currentPair === pair) playLocal(record);
+      if (!paused && currentPair === pair) playLocal(record);
     },
     signal: async (body) =>
       (
@@ -420,12 +421,13 @@ resumeButton.onclick = async () => {
     );
     if (pair !== currentPair) return;
     if (!feed?.revision || !Array.isArray(feed.items)) throw Error('Invalid studio response.');
+    if (checkPause(feed)) return;
     receiveAlert(feed);
     updateKey(feed.wifiKey);
     delete feed.wifiKey;
     if (playableFeed(feed)) await saveOffline(feed, pair.id);
     else await clearOffline();
-    if (pair !== currentPair) return;
+    if (paused || pair !== currentPair) return;
     localMode = false;
     onlineFeed = feed;
     feedVersion = response.headers.get('x-feed-version');
@@ -494,7 +496,23 @@ async function syncLoop(manual = false) {
     offlineButton.disabled = false;
   }
 }
-function revokePairing() {
+let paused = '';
+function checkPause(feed) {
+  if (!feed.paused && !paused) return false;
+  paused = feed.paused || '';
+  try {
+    if (paused) localStorage.setItem('pausedScreen', JSON.stringify({ id: pair.id, paused }));
+    else localStorage.removeItem('pausedScreen');
+  } catch {}
+  if (!paused) return false;
+  resetPlayback();
+  message(paused);
+  feedback.textContent = '';
+  return true;
+}
+
+function resetPlayback() {
+  cancelSave();
   sourceFeed = null;
   displayAlert(null);
   retireMedia();
@@ -505,7 +523,6 @@ function revokePairing() {
   checkedRevision = null;
   retryAt = 0;
   // Stop playback before any fallible persistence or cache operations.
-  pair = null;
   feedVersion = onlineFeed = batch = null;
   items = [];
   adverts = [];
@@ -514,8 +531,13 @@ function revokePairing() {
   offlinePlaying = false;
   offlineButton.hidden = true;
   revision = undefined;
-  message('Pairing revoked. Getting a new code…');
   configure();
+}
+function revokePairing() {
+  resetPlayback();
+  paused = '';
+  pair = null;
+  message('Pairing revoked. Getting a new code…');
   try {
     localStorage.removeItem('screenPair');
   } catch {}
@@ -546,6 +568,7 @@ async function poll() {
       return;
     }
     if (!feed?.revision || !Array.isArray(feed.items)) throw Error('Invalid playlist response.');
+    if (checkPause(feed)) return;
     receiveAlert(feed);
     updateKey(feed.wifiKey);
     delete feed.wifiKey;
@@ -562,6 +585,7 @@ async function poll() {
       delay = 1000;
       return;
     }
+    if (paused) return;
     const saved = pair && loadOffline(pair.id);
     if (saved && !offlinePlaying && (await canPlay(saved)) && !localMode)
       await applySaved(saved).catch(() => {
@@ -664,7 +688,7 @@ window.addEventListener('appinstalled', () => {
 window.addEventListener('offline', async () => {
   const currentPair = pair,
     feed = onlineFeed;
-  if (!currentPair || offlinePlaying || localMode) return;
+  if (paused || !currentPair || offlinePlaying || localMode) return;
   const saved = loadOffline(currentPair.id);
   if (
     (await canPlay(saved)) &&
@@ -682,6 +706,8 @@ window.addEventListener('offline', async () => {
 async function startPlayback() {
   if (pair) {
     try {
+      const block = JSON.parse(localStorage.getItem('pausedScreen'));
+      if (block?.id === pair.id && checkPause(block)) return void poll();
       const wifi = JSON.parse(localStorage.getItem('signageWifi'));
       if (wifi?.screen === pair.id) updateKey(wifi.key);
       const saved = loadOffline(pair.id);
