@@ -1,3 +1,4 @@
+import { openLink, closeLink } from './wifi.js';
 import { requestJSON, latestRequest } from './network.js';
 import { hostingPage } from './hosting.js';
 import { showPlanner } from './planner.js';
@@ -38,6 +39,7 @@ let stopSupport;
 const beginRefresh = latestRequest();
 let sessionGeneration = 0;
 function loggedOut() {
+  closeLink();
   sessionGeneration++;
   beginRefresh();
   sessionStorage.removeItem('studioPage');
@@ -427,7 +429,10 @@ function draw() {
       '<div class="box"><h3>Connect a business display</h3><ol><li>Open Screens, register your display and assign a playlist.</li><li>Open <a href=/tv>/tv</a> on the display. Scan its QR code or select Pair display on your phone or laptop.</li><li>Enable full screen, keep the device powered, and confirm its last contact in Screens.</li></ol></div>';
   if (tab === 'Screens')
     panel.innerHTML =
-      heading('Screens', btn('screen', 'Add screen')) + ui.screenList(views.screens);
+      heading(
+        'Screens',
+        (state.wifiKey ? btn('wifi', 'Wi-Fi transfer') : '') + btn('screen', 'Add screen')
+      ) + ui.screenList(views.screens);
   if (tab === 'Media') {
     const library = ui.media(views.media, assetQuery);
     panel.innerHTML =
@@ -800,6 +805,8 @@ async function editProfile(id) {
   });
 }
 async function act(action, id, kind) {
+  if (action === 'wifi' && state.wifiKey)
+    return openLink({ secret: state.wifiKey, signal: (body) => api('kiosk', body) });
   if (action === 'crmPasswords' && state.global) return crm.passwords(id);
   if (action === 'crmRecord' && state.global) return crm.record(id, panel, state.studio, draw);
   if (action === 'deleteTeam' && state.global) {

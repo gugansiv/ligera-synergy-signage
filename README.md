@@ -75,3 +75,45 @@ business creation against the configured private and public stores.
 This export uses the 6 December 2026 sidebar update, which includes the security hardening changes. It includes the compiled Android launcher in `public/Signage.apk`. The Android launcher source and build instructions are in `signage-android/`.
 
 The historical Vercel team usage figures are omitted. The hosting screen shows an empty state until a deployment supplies a snapshot in `lib/hosting-usage.json`. Store production secrets in the deployment environment. Keep existing signing keys when migrating an installation.
+
+## Android offline playback and Wi-Fi transfer
+
+Deploy the API and web player together. Open the updated player once online on
+each paired Android display. The existing launcher loads the web player. It needs
+a current WebView with service workers, Cache Storage, WebRTC and streaming
+responses. On Android, each changed loop saves automatically. Open the player
+controls to check the save status before disconnecting. Images, videos and
+notices are saved in the app's WebView storage. Embedded web pages need internet.
+During an outage the saved loop repeats, without fetching later schedule changes.
+Clearing app data or device storage pressure can remove the copy.
+
+### Send a replacement loop
+
+1. Put both devices on a network that allows direct connections. Use devices
+   already synced to the same business. Tap the display or use the remote to
+   show controls. Choose **Wi-Fi transfer** on the receiving player.
+2. Choose **Receive with code** for a ten-minute code when the studio is
+   reachable. When already offline, choose **Receive offline**. Copy the entire
+   offer to the sender using a trusted local text transfer method.
+3. On a phone or laptop, use **Screens → Wi-Fi transfer** with screen and media
+   permissions. Keep the signed-in dashboard open before losing internet.
+   Choose supported images and videos and set seconds per clip. On another
+   display choose **Wi-Fi transfer → Send saved loop**. This sends the main
+   sequence including saved notices and timings, without side panels or tickers.
+4. Enter the code or paste the offline offer and choose **Send loop**. For
+   offline setup, copy the reply back to the receiving display and select
+   **Connect**. Offline setup requires a way to paste text on both devices.
+5. Check the item count, first title and size on the receiving device.
+   Choose **Accept and play** and keep both windows open until the save finishes.
+   The local loop persists across restarts. Choose **Resume studio** when online
+   to download and restore the assigned playlist. No cloud playlist is edited.
+
+Transfers use a direct WebRTC data channel without a relay. The code service
+exchanges connection details only. Manual setup authenticates those details
+with a business-specific key cached at the last sync. Treat paired devices
+and connection texts as private. Offline devices cannot learn about account
+changes or revocation until they reconnect. Guest Wi-Fi isolation, firewall
+rules or unsupported WebViews can prevent a direct connection.
+
+A transfer accepts up to 200 items, 250 MiB per file, 1 GiB overall and 60 KB
+of metadata. Keep space for both the old and new loops until the save finishes.

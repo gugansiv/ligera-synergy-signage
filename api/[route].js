@@ -6,7 +6,7 @@ import { arrangeAdverts, zones } from '../lib/presentation.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { put, get, head, issueSignedToken, presignUrl } from '@vercel/blob';
 import { handleUpload } from '@vercel/blob/client';
-import { requiredAccess } from '../lib/access.js';
+import { may, requiredAccess } from '../lib/access.js';
 import {
   requireAccess,
   workspacePath,
@@ -24,7 +24,7 @@ import {
   directory,
   profile,
 } from '../lib/accounts.js';
-import { admin, screenKey, device } from '../lib/auth.js';
+import { admin, screenKey, device, sign } from '../lib/auth.js';
 import { empty, update, currentList, fail, types } from '../lib/model.js';
 
 async function read(path) {
@@ -170,7 +170,13 @@ export default async function handler(req, res) {
         ...sc,
         lastSeen: (await read('status/' + sc.id + '.json'))?.data.time || null,
       }));
-      return res.json({ ...data, screens, ...ctx, version: state?.etag || 'new' });
+      return res.json({
+        ...data,
+        screens,
+        ...ctx,
+        wifiKey: may(ctx, 'screens') && may(ctx, 'media') ? sign('wifi-link.' + studio) : undefined,
+        version: state?.etag || 'new',
+      });
     }
     if (route === 'workspace' && method === 'POST') {
       let screenId;
@@ -335,6 +341,7 @@ export default async function handler(req, res) {
       );
       return res.json({
         screen: sc.name,
+        wifiKey: sign('wifi-link.' + studio),
         playlist: list?.name || null,
         revision,
         items,

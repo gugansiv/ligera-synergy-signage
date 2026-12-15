@@ -1,3 +1,4 @@
+import { localLink } from '../lib/local-link.js';
 import { sendError } from '../lib/operations.js';
 import { prepareBrowserSession } from '../lib/browser-session.js';
 import { limitPublicRequest } from '../lib/rate-limit.js';
@@ -19,6 +20,17 @@ export default async function kiosk(req, res) {
   try {
     if (req.method !== 'POST') fail('Use POST.', 405);
     const { action, code, ticket, screen } = req.body || {};
+    if (typeof action === 'string' && action.startsWith('wifi-'))
+      return res.json(
+        await localLink(req, res, {
+          read,
+          put,
+          authorize,
+          active: authorizePlayerStudio,
+          limit: limitPublicRequest,
+          prepare: prepareBrowserSession,
+        })
+      );
     if (action === 'start') {
       await limitPublicRequest(req, res, 'pairing');
       const next = challenge();

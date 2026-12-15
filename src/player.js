@@ -1,5 +1,13 @@
+import { openLink, closeLink } from './wifi.js';
 import { requestJSON } from './network.js';
-import { clearOffline, loadOffline, saveOffline } from './offline.js';
+import {
+  clearOffline,
+  loadOffline,
+  saveOffline,
+  cancelSave,
+  canPlay,
+  playableFeed,
+} from './offline.js';
 import { layouts, zones } from '../lib/presentation.js';
 let fit = 'cover';
 function mediaNode(asset) {
@@ -232,7 +240,142 @@ function applyFeed(feed, offline) {
   play();
 }
 
+const android = /Android/i.test(navigator.userAgent);
+const wifiButton = document.querySelector('#wifi'),
+  resumeButton = document.querySelector('#resume');
+let localMode = false,
+  wifiKey,
+  saving = false,
+  retryAt = 0,
+  checkedRevision;
+function updateKey(key) {
+  wifiKey = key;
+  wifiButton.hidden = !key;
+  try {
+    if (key) localStorage.setItem('signageWifi', JSON.stringify({ screen: pair.id, key }));
+    else localStorage.removeItem('signageWifi');
+  } catch {}
+}
+function playLocal(record) {
+  localMode = true;
+  resumeButton.hidden = false;
+  offlineButton.hidden = true;
+  applyFeed(record.feed, true);
+  feedback.textContent = 'Playing the saved Wi-Fi loop.';
+}
+wifiButton.onclick = () => {
+  if (!pair || !wifiKey) return;
+  const currentPair = pair;
+  if (saving) cancelSave();
+  openLink({
+    screen: pair.id,
+    secret: wifiKey,
+    onSave: (record) => {
+      if (currentPair === pair) playLocal(record);
+    },
+    signal: async (body) =>
+      (
+        await requestJSON('/api/kiosk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-screen-key': currentPair.key },
+          body: JSON.stringify({ ...body, screen: currentPair.id }),
+        })
+      ).data,
+  });
+};
+resumeButton.onclick = async () => {
+  if (!pair || resumeButton.disabled) return;
+  const currentPair = pair;
+  resumeButton.disabled = true;
+  try {
+    const { data: feed, response } = await requestJSON(
+      '/api/feed?screen=' + encodeURIComponent(pair.id),
+      {
+        headers: { 'x-screen-key': pair.key },
+        cache: 'no-store',
+      }
+    );
+    if (pair !== currentPair) return;
+    if (!feed?.revision || !Array.isArray(feed.items)) throw Error('Invalid studio response.');
+    updateKey(feed.wifiKey);
+    delete feed.wifiKey;
+    if (playableFeed(feed)) await saveOffline(feed, pair.id);
+    else await clearOffline();
+    if (pair !== currentPair) return;
+    localMode = false;
+    onlineFeed = feed;
+    feedVersion = response.headers.get('x-feed-version');
+    checkedRevision = feed.revision;
+    retryAt = 0;
+    resumeButton.hidden = true;
+    applyFeed(feed, false);
+    offlineButton.hidden = !items.length;
+    feedback.textContent = 'Studio playback resumed.';
+  } catch (error) {
+    if (pair !== currentPair) return;
+    if ([401, 403, 410].includes(error.status)) revokePairing();
+    else
+      feedback.textContent =
+        'Could not resume studio. Keeping the local loop. Check the connection and free space.';
+  } finally {
+    resumeButton.disabled = false;
+    revealTools();
+  }
+};
+async function syncLoop(manual = false) {
+  if (
+    document.querySelector('dialog.wifi-panel[open]') ||
+    !pair ||
+    localMode ||
+    saving ||
+    !onlineFeed ||
+    (!manual && (!android || Date.now() < retryAt))
+  )
+    return;
+  const feed = onlineFeed,
+    screen = pair.id;
+  if (!manual && checkedRevision === feed.revision) return;
+  if (!navigator.serviceWorker?.controller) {
+    if (manual) feedback.textContent = 'Offline storage is not ready. Reload once while connected.';
+    return;
+  }
+  saving = true;
+  offlineButton.disabled = true;
+  try {
+    if (!playableFeed(feed)) {
+      await clearOffline();
+      checkedRevision = feed.revision;
+      feedback.textContent = feed.items.length
+        ? 'Web pages require internet.'
+        : 'No playlist assigned.';
+      return;
+    }
+    const saved = loadOffline(screen);
+    if (manual || saved?.feed.revision !== feed.revision || !(await canPlay(saved))) {
+      if (pair?.id !== screen || localMode || onlineFeed?.revision !== feed.revision) return;
+      feedback.textContent = 'Saving to this device…';
+      await saveOffline(feed, screen);
+    }
+    if (pair?.id !== screen || localMode || onlineFeed?.revision !== feed.revision) return;
+    checkedRevision = feed.revision;
+    feedback.textContent = 'Saved on this device. Web pages require internet.';
+  } catch (error) {
+    if (pair?.id === screen && !localMode) {
+      retryAt = Date.now() + 60000;
+      feedback.textContent = 'Save failed. ' + error.message;
+    }
+  } finally {
+    saving = false;
+    offlineButton.disabled = false;
+  }
+}
 function revokePairing() {
+  closeLink();
+  updateKey(null);
+  localMode = false;
+  resumeButton.hidden = true;
+  checkedRevision = null;
+  retryAt = 0;
   // Stop playback before any fallible persistence or cache operations.
   pair = null;
   feedVersion = onlineFeed = batch = null;
@@ -263,20 +406,26 @@ async function poll() {
       } catch {}
     }
     const headers = { 'x-screen-key': pair.key };
-    if (feedVersion && !offlinePlaying) headers['x-feed-version'] = feedVersion;
+    if (feedVersion && (!offlinePlaying || localMode)) headers['x-feed-version'] = feedVersion;
     const { data: feed, response } = await requestJSON(
       '/api/feed?screen=' + encodeURIComponent(pair.id),
       { headers, cache: 'no-store' }
     );
-    if (response.status === 204 && onlineFeed && !offlinePlaying) {
+    if (!pair) return;
+    if (response.status === 204 && onlineFeed && (!offlinePlaying || localMode)) {
+      void syncLoop();
       void report();
       return;
     }
     if (!feed?.revision || !Array.isArray(feed.items)) throw Error('Invalid playlist response.');
-    applyFeed(feed, false);
+    updateKey(feed.wifiKey);
+    delete feed.wifiKey;
+    if (!localMode && saving && onlineFeed?.revision !== feed.revision) cancelSave();
+    if (!localMode) applyFeed(feed, false);
     feedVersion = response.headers.get('x-feed-version');
     onlineFeed = feed;
-    offlineButton.hidden = !items.length;
+    offlineButton.hidden = localMode || !items.length;
+    void syncLoop();
     void report();
   } catch (error) {
     if (error.status === 403 || error.status === 401 || error.status === 410) {
@@ -285,7 +434,8 @@ async function poll() {
       return;
     }
     const saved = pair && loadOffline(pair.id);
-    if (saved && !offlinePlaying) applyFeed(saved.feed, true);
+    if (saved && !offlinePlaying && (await canPlay(saved)) && !localMode)
+      applyFeed(saved.feed, true);
     else if (!items.length) message('Studio unavailable. Reconnecting…');
   } finally {
     if (!stopped) setTimeout(poll, delay);
@@ -304,18 +454,10 @@ function revealTools() {
 for (const event of ['pointermove', 'pointerdown', 'keydown'])
   document.addEventListener(event, revealTools, { passive: true });
 offlineButton.onclick = async () => {
-  offlineButton.disabled = true;
-  feedback.textContent = 'Saving playlist…';
-  try {
-    await saveOffline(onlineFeed, pair?.id);
-    feedback.textContent = 'Playlist saved for offline playback.';
-  } catch (e) {
-    feedback.textContent = e.message;
-  } finally {
-    offlineButton.disabled = false;
-    revealTools();
-  }
+  await syncLoop(true);
+  revealTools();
 };
+navigator.serviceWorker?.addEventListener('controllerchange', () => void syncLoop());
 const root = document.documentElement;
 const fullscreenMode = matchMedia('(display-mode: fullscreen)');
 const inFullscreen = () =>
@@ -386,4 +528,35 @@ window.addEventListener('appinstalled', () => {
   installPrompt = null;
   installButton.hidden = true;
 });
-poll();
+
+window.addEventListener('offline', async () => {
+  const currentPair = pair,
+    feed = onlineFeed;
+  if (!currentPair || offlinePlaying || localMode) return;
+  const saved = loadOffline(currentPair.id);
+  if (
+    (await canPlay(saved)) &&
+    pair === currentPair &&
+    feed === onlineFeed &&
+    !localMode &&
+    !navigator.onLine
+  ) {
+    applyFeed(saved.feed, true);
+    feedback.textContent = 'Offline · playing the saved loop.';
+  }
+});
+async function startPlayback() {
+  if (pair) {
+    try {
+      const wifi = JSON.parse(localStorage.getItem('signageWifi'));
+      if (wifi?.screen === pair.id) updateKey(wifi.key);
+      const saved = loadOffline(pair.id);
+      if (await canPlay(saved)) {
+        if (saved.source === 'wifi') playLocal(saved);
+        else applyFeed(saved.feed, true);
+      }
+    } catch {}
+  }
+  void poll();
+}
+void startPlayback();
