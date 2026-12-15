@@ -1,0 +1,78 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.blob.vercel-storage.com https://vercel.com; img-src 'self' data: blob: https://*.blob.vercel-storage.com; media-src 'self' blob: https://*.blob.vercel-storage.com; frame-src https:; worker-src 'self' blob:"
+        }
+      ]
+    },
+    {
+      "source": "/Signage.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"Signage.apk\""
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "batv.vercel.app"
+        }
+      ],
+      "destination": "https://signage.bonappetitcafe.co.uk/player.html",
+      "permanent": false
+    },
+    {
+      "source": "/tv",
+      "destination": "/player.html",
+      "permanent": false
+    },
+    {
+      "source": "/pair",
+      "destination": "/#pair",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/support",
+      "destination": "/support.html"
+    }
+  ]
+}

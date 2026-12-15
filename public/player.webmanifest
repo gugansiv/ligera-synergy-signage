@@ -1,0 +1,14 @@
+{
+  "id": "/player.html",
+  "name": "Ligera Synergy Signage Studio Player",
+  "short_name": "Signage Player",
+  "start_url": "/player.html",
+  "scope": "/",
+  "display": "fullscreen",
+  "background_color": "#141830",
+  "theme_color": "#141830",
+  "icons": [
+    {"src": "/player-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/player-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

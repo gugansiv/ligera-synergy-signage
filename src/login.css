@@ -1,0 +1,97 @@
+/* Public studio entry. Dashboard and player provide their own layouts. */
+.entry-header{max-width:1256px;margin:0 auto;padding:20px clamp(18px,4vw,56px);border:0;background:transparent}
+.entry-header a{text-decoration:none}
+.entry-brand{display:inline-flex;align-items:center;gap:11px;font-size:1.14rem;font-weight:750;letter-spacing:-.045em;color:#191c36}
+.entry-brand i{width:34px;height:34px;display:grid;place-items:center;background:#252950;border-radius:10px;transform:rotate(-5deg)}
+.entry-brand i::before{content:"";border-left:12px solid #ffc593;border-block:7px solid transparent;margin-left:3px}
+.entry-support{border:1px solid #c8cad9;background:white;border-radius:24px;padding:9px 16px;font-size:.88rem;font-weight:650}
+.entry-support span{margin-left:9px}
+body:has(#login:not([hidden])) {background:#101114;color:#fafafa;min-height:100vh}
+.studio-entry-header, body:has(#login:not([hidden])) main {width:min(1312px,92%);margin-inline:auto;padding:0}
+.studio-entry-header {padding-block:21px;border-bottom:1px solid #96979a}
+.studio-entry-header .entry-brand {font-size:clamp(1.2rem,2vw,1.8rem);color:#fafafa}
+.studio-entry-header .entry-brand i {width:1em;height:1em;background:#ff640d;border-radius:0;transform:skew(-30deg);margin-inline:6px}
+.studio-entry-header .entry-brand i::before {display:none}
+.studio-entry-header .entry-support {color:#fafafa;background:transparent;padding:8px 0;border:0}
+#login {display:block;min-height:0;border:0;border-radius:0;background:transparent;color:#fafafa;overflow:visible}
+.entry-layout {display:grid;grid-template-columns:minmax(0,2.4fr) minmax(250px,1fr);grid-template-areas:"title signin" "preview signin";gap:24px clamp(20px,2vw,36px);margin:clamp(26px,4vw,56px) 0}
+.entry-title {grid-area:title}
+.entry-title h1,.entry-devices h2,#signin h2 {font-family:Arial,sans-serif;font-weight:750;letter-spacing:-.055em;color:#fafafa}
+.entry-title h1 {font-size:clamp(3rem,6vw,5.7rem);margin:0}
+.entry-title p {font-size:clamp(1.2rem,2.7vw,2.6rem);line-height:1.16;color:#c8c9cd;margin:10px 0 0;letter-spacing:-.035em}
+.entry-preview {grid-area:preview;display:block;color:#fafafa;font-weight:650;text-underline-offset:5px}
+.entry-preview img {display:block;width:100%;height:auto;margin-bottom:10px}
+#signin {grid-area:signin;align-self:stretch;align-content:start;border-left:1px solid #999;padding:clamp(10px,2vw,30px) 0 0 clamp(18px,2vw,36px);gap:20px;color-scheme:dark}
+#signin h2 {font-size:clamp(2rem,3.4vw,3.5rem);margin:0 0 4px}
+#signin label {font-size:1rem;font-weight:550}
+#signin input {background:#28292c;color:white;border:1px solid #abadb1;border-radius:5px;min-height:45px;font-size:1rem}
+.entry-submit {background:#ff640d;color:#100e0d;min-height:46px;font-size:1.08rem}
+.entry-register {justify-self:start;background:none;padding:4px 0;color:white;text-decoration:underline;text-underline-offset:4px}
+.entry-devices {padding:22px 0;display:flex;align-items:center;gap:24px;border-block:1px solid #898b90}
+.entry-devices h2 {margin:0;font-size:clamp(1.5rem,2.8vw,2.4rem)}
+.entry-tools {flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.entry-tools a {display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid #929398;border-radius:5px;text-decoration:none;background:#202124}
+.entry-tools i {font-style:normal;font-size:1.2rem}
+.entry-tools b {margin-left:auto}
+.entry-footer {padding:16px 0;font-size:.9rem}
+#login a:hover,.studio-entry-header a:hover {color:#ffae7d}
+@media(max-width:740px){
+ .entry-layout {grid-template-columns:1fr;grid-template-areas:"title" "signin" "preview";gap:20px}
+ .entry-title h1 {font-size:clamp(2.15rem,9vw,3.3rem)}
+ #signin {padding:0;border:0;gap:12px}
+ .entry-devices {display:block}
+ .entry-devices h2 {margin-bottom:14px}
+ .entry-tools {grid-template-columns:1fr}
+}
+
+/* Let the photograph absorb changes in viewport height before controls shrink. */
+body:has(#login:not([hidden])) {min-height:100svh}
+.studio-entry-header {padding-block:clamp(4px,1.4svh,17px)}
+.entry-layout {margin-block:clamp(12px,2.5svh,32px);row-gap:clamp(12px,2svh,24px)}
+.entry-preview img {height:clamp(96px,calc(100svh - 430px),520px);object-fit:cover;object-position:50% 46%}
+.entry-devices {padding-block:clamp(8px,1.5svh,18px)}
+.entry-footer {padding-block:8px}
+@media(max-width:740px){
+ .entry-layout {margin-block:12px;gap:12px}
+ .entry-title h1 {font-size:clamp(1.9rem,8vw,3rem)}
+ .entry-title p {font-size:1rem;margin-top:4px}
+ #signin {gap:7px}
+ #signin h2 {font-size:1.45rem;margin:0}
+ #signin label {gap:2px;font-size:.875rem}
+ #signin input {height:44px}
+ .entry-preview img {height:clamp(40px,calc(100svh - 610px),300px);margin-bottom:3px}
+ .entry-devices h2 {font-size:1.25rem;margin-bottom:6px}
+ .entry-tools {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .entry-tools a {padding:6px 8px;min-height:44px;gap:6px;font-size:.85rem;line-height:1.15}
+ .entry-tools b {display:none}
+}
+@media(max-height:700px){
+ .entry-title h1 {font-size:clamp(1.85rem,5vw,3.3rem)}
+ #signin {gap:6px}
+ #signin h2 {font-size:1.45rem}
+}
+@media(max-height:490px) and (min-width:600px){
+ .entry-layout {grid-template-columns:1.2fr 1fr;grid-template-areas:"title signin" "preview signin";margin:6px 0;gap:4px 18px}
+ .entry-title p {font-size:1rem;margin:3px 0}
+ .entry-preview img {height:clamp(58px,calc(100svh - 290px),160px);margin:0}
+ #signin {padding:0 0 0 12px;gap:3px}
+ #signin label {grid-template-columns:8rem 1fr;align-items:center;font-size:.88rem}
+ #signin input {min-width:0;min-height:40px;height:40px}
+ .entry-devices {display:flex;padding-block:5px}
+ .entry-devices h2 {font-size:1.2rem;margin:0}
+ .entry-tools a {padding:6px 10px}
+ .entry-footer {padding-block:3px}
+}
+@media(max-width:599px) and (max-height:640px){
+ .studio-entry-header {padding-block:2px}
+ .entry-layout {margin-block:6px;gap:6px}
+ .entry-preview {display:flex;align-items:center;gap:12px;min-height:44px}
+ .entry-preview img {width:76px;height:40px;margin:0}
+ .entry-footer {padding-block:4px}
+ .entry-devices {padding-block:5px}
+}
+
+.entry-footer {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#tour-open {background:transparent;color:#ffae7d;font:inherit;text-decoration:underline;text-underline-offset:3px;padding:0}
+.studio-tour {padding-left:1.4em}
+.studio-tour li {margin-block:14px}

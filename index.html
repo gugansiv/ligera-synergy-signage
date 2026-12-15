@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101114"><meta name="description" content="Run advertising campaigns on screens across your business. Schedule video and image playlists and manage displays across locations with Ligera Synergy."><title>Ligera Synergy Signage Studio</title><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/dashboard.css"><link rel="stylesheet" href="/src/login.css"></head><body>
+<header class="entry-header studio-entry-header">
+  <a class="entry-brand" href="/" aria-label="Ligera Synergy home"><i aria-hidden="true"></i>Ligera Synergy</a>
+  <a class="entry-support" href="/support">Support <span aria-hidden="true">↗</span></a>
+</header>
+<main><section id="restore-session" hidden><p id="restore-status" role="status"></p><button type="button" id="restore-retry" hidden>Try again</button></section><section id="login" aria-label="Studio access">
+  <div class="entry-layout">
+    <div class="entry-title"><h1>Signage Studio</h1><p>Run ad campaigns across your screens.</p></div>
+    <form id="signin">
+      <h2>Sign in</h2>
+      <label>Account username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+      <label id="admin-code-field" hidden>Authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <button class="entry-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+      <button id="register-open" type="button" class="entry-register">Create your own studio</button>
+    </form>
+    <a class="entry-preview" href="/tv"><img src="/campaign-display.webp" width="738" height="397" alt="A digital billboard showing a trainer campaign in a station"><span>Open display player ↗</span></a>
+  </div>
+  <section class="entry-devices" aria-labelledby="display-setup-title">
+    <h2 id="display-setup-title">Display setup</h2>
+    <div class="entry-tools">
+      <a href="/pair"><i aria-hidden="true">▣</i><span><strong>Pair a display</strong></span><b aria-hidden="true">→</b></a>
+      <a href="/Signage.apk" download="Signage.apk"><i aria-hidden="true">↓</i><span><strong>Download Android app</strong></span><b aria-hidden="true">↓</b></a>
+    </div>
+  </section>
+  <footer class="entry-footer"><button type="button" id="tour-open">Explore the studio ↗</button><a href="/docs.html">REST API documentation ↗</a></footer>
+</section>
+<section id="studio" hidden><nav aria-label="Studio navigation"><div class="studio-brand"><i aria-hidden="true">▶</i><div>Ligera Synergy Signage Studio<small id="studio-name" hidden></small><small id="signed-role"></small></div></div><button id="menu" class="quiet" aria-controls="tabs" aria-expanded="false">Menu</button><div id="tabs"></div><button id="logout" class="quiet">Sign out</button></nav><section id="panel"></section><div id="mobile-nav" aria-label="Quick navigation"></div></section><p id="message" role="status" aria-live="polite"></p></main>
+<dialog id="modal"><form method="dialog" class="modalhead"><button class="quiet" aria-label="Close dialog">Close ×</button></form><div id="dialogbody"></div></dialog><script type="module" src="/src/studio.js"></script></body></html>

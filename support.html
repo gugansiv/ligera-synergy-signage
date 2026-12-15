@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Business support · Ligera Synergy</title><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/login.css"><link rel="stylesheet" href="/src/public-support.css"></head>
+<body class="public-help"><header class="entry-header"><a class="entry-brand" href="/"><i aria-hidden="true"></i>Ligera Synergy</a><a class="entry-support" href="/">Studio home</a></header>
+<main><div class="help-heading"><h1>Business support</h1><p>Tell us what you need help with. We’ll use your contact details to follow up.</p></div>
+<form id="help-form"><fieldset><legend>Business contact</legend><div class="contact-fields">
+<label>Business name<input name="business" autocomplete="organization" maxlength="120" required></label>
+<label>Your name<input name="name" autocomplete="name" maxlength="100" required></label>
+<label>Email address<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+<label>Phone number<input type="tel" name="phone" autocomplete="tel" maxlength="40" required></label></div></fieldset>
+<fieldset><legend>Ticket details</legend><div class="ticket-fields"><label>Subject<input name="subject" maxlength="120" required></label>
+<label>How can we help?<textarea name="message" rows="5" maxlength="4000" required></textarea></label></div></fieldset>
+<label hidden>Website<input name="website" tabindex="-1" autocomplete="off"></label><button type="submit">Submit ticket</button></form>
+<p role="status" tabindex="-1" id="receipt"></p></main><script type="module" src="/src/public-support.js"></script></body></html>

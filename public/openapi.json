@@ -1,0 +1,765 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Ligera Synergy Signage Studio REST API",
+    "version": "2.0.0",
+    "description": "Use POST /api/session, then Authorize with the returned four-hour token. Workspace writes require the version from the last workspace read. The platform administrator can send an x-studio header to open a listed business. Other users are restricted to their own studio."
+  },
+  "components": {
+    "securitySchemes": {
+      "Admin": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-access-token"
+      },
+      "Player": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-screen-key"
+      }
+    }
+  },
+  "paths": {
+    "/api/session": {
+      "post": {
+        "summary": "Sign in and obtain a token valid for 14,400 seconds",
+        "responses": {
+          "200": {
+            "description": "Successful JSON response"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session invalid or expired"
+          },
+          "409": {
+            "description": "Read workspace again before updating"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "password": "your administrator password"
+              }
+            }
+          }
+        },
+        "description": "The profile owner signs in with a password. Studio managers send their username and password."
+      }
+    },
+    "/api/workspace": {
+      "get": {
+        "summary": "List assets, playlists, screens, heartbeat times and the current version",
+        "responses": {
+          "200": {
+            "description": "Successful JSON response"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session invalid or expired"
+          },
+          "409": {
+            "description": "Read workspace again before updating"
+          }
+        },
+        "security": [
+          {
+            "Admin": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Save a media asset, web link, notice, playlist, screen, group or schedule",
+        "responses": {
+          "200": {
+            "description": "Successful JSON response"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session invalid or expired"
+          },
+          "409": {
+            "description": "Read workspace again before updating"
+          }
+        },
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "examples": {
+                "group": {
+                  "value": {
+                    "version": "workspace-etag",
+                    "action": "group",
+                    "name": "Counter",
+                    "members": [
+                      "screen-id"
+                    ]
+                  }
+                },
+                "program": {
+                  "value": {
+                    "version": "workspace-etag",
+                    "action": "program",
+                    "group": "Counter",
+                    "playlist": "default-id",
+                    "rules": [
+                      {
+                        "playlist": "offer-id",
+                        "days": [
+                          5
+                        ],
+                        "start": "18:00",
+                        "end": "22:00",
+                        "from": "",
+                        "until": ""
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pair": {
+      "post": {
+        "summary": "Get the current read-only device pairing",
+        "responses": {
+          "200": {
+            "description": "Successful JSON response"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session invalid or expired"
+          },
+          "409": {
+            "description": "Read workspace again before updating"
+          }
+        },
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "id": "screen-id"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed": {
+      "get": {
+        "summary": "Read active screen playlist and record contact",
+        "responses": {
+          "200": {
+            "description": "Successful JSON response"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session invalid or expired"
+          },
+          "409": {
+            "description": "Read workspace again before updating"
+          },
+          "204": {
+            "description": "Screen access and heartbeat checked; cached playback data remains current."
+          }
+        },
+        "security": [
+          {
+            "Player": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "screen",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Feed-Version",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the version from the previous feed response to skip an unchanged body."
+          }
+        ]
+      }
+    },
+    "/api/preview": {
+      "get": {
+        "summary": "Get a temporary private media preview URL",
+        "responses": {
+          "200": {
+            "description": "Successful JSON response"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session invalid or expired"
+          },
+          "409": {
+            "description": "Read workspace again before updating"
+          }
+        },
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/upload": {
+      "post": {
+        "summary": "Issue a public-media client upload token for uploading a media file",
+        "responses": {
+          "200": {
+            "description": "Successful JSON response"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session invalid or expired"
+          },
+          "409": {
+            "description": "Read workspace again before updating"
+          }
+        },
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "type": "blob.generate-client-token",
+                "payload": {
+                  "pathname": "media/00000000-0000-4000-8000-000000000001.jpg",
+                  "multipart": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "summary": "Check API availability and storage configuration",
+        "responses": {
+          "200": {
+            "description": "Successful JSON response"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session invalid or expired"
+          },
+          "409": {
+            "description": "Read workspace again before updating"
+          }
+        }
+      }
+    },
+    "/api/reports": {
+      "get": {
+        "summary": "Read recent main-zone play events",
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events sorted newest first"
+          }
+        }
+      }
+    },
+    "/api/played": {
+      "post": {
+        "summary": "Send one idempotent player event batch",
+        "security": [
+          {
+            "Player": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "screen": "screen-id",
+                "batch": "batch-uuid",
+                "events": [
+                  {
+                    "asset": "asset-id",
+                    "time": 1796256000000
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Batch accepted or already processed"
+          }
+        }
+      }
+    },
+    "/api/kiosk": {
+      "post": {
+        "summary": "Pair a kiosk using a TV code",
+        "description": "start generates a ten-minute code and private device ticket. approve requires the administrator header, a screen ID and the displayed code. poll requires the matching ticket and code.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "examples": {
+                "start": {
+                  "value": {
+                    "action": "start"
+                  }
+                },
+                "approve": {
+                  "value": {
+                    "action": "approve",
+                    "screen": "screen-id",
+                    "code": "TV-CODE"
+                  }
+                },
+                "poll": {
+                  "value": {
+                    "action": "poll",
+                    "code": "TV-CODE",
+                    "ticket": "private-device-ticket"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "Admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Started, waiting, approved or paired"
+          },
+          "403": {
+            "description": "Device ticket mismatch"
+          },
+          "410": {
+            "description": "Code expired or revoked"
+          }
+        }
+      }
+    },
+    "/api/accounts": {
+      "get": {
+        "summary": "List studio managers (profile owner)",
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account identifiers, usernames, enabled flags and list version"
+          }
+        }
+      },
+      "post": {
+        "summary": "Manage team accounts in the selected business as platform administrator or business owner",
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action",
+                  "version"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "create",
+                      "password",
+                      "enable",
+                      "disable",
+                      "permissions",
+                      "details",
+                      "deleteTeam"
+                    ]
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "media",
+                        "playlists",
+                        "screens",
+                        "reports"
+                      ]
+                    },
+                    "description": "Optional grants for create. Send an empty array for view-only access. The permissions action replaces existing grants."
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "business": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Account saved"
+          },
+          "403": {
+            "description": "Profile owner required"
+          },
+          "409": {
+            "description": "Refresh the account list and retry"
+          }
+        }
+      }
+    },
+    "/api/register": {
+      "post": {
+        "summary": "Create a private business studio and owner login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "business",
+                  "username",
+                  "password",
+                  "phone",
+                  "email"
+                ],
+                "properties": {
+                  "business": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "description": "Owner phone number with 7–15 digits"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Four-hour studio owner session"
+          },
+          "409": {
+            "description": "Username exists or concurrent registration"
+          },
+          "400": {
+            "description": "Missing or invalid registration details"
+          }
+        }
+      }
+    },
+    "/api/studios": {
+      "get": {
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "summary": "Platform administrator business directory",
+        "responses": {
+          "200": {
+            "description": "Business names, owners and studio identifiers"
+          },
+          "403": {
+            "description": "Platform administrator required"
+          }
+        }
+      },
+      "post": {
+        "summary": "Platform CRM: edit private contact details, suspend, delete or restore a business",
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "description": "Send id and directory version. Contact updates include contact, email, phone and notes. Deletion requires confirmation equal to the business name and is recoverable.",
+        "responses": {
+          "200": {
+            "description": "Business record updated"
+          },
+          "403": {
+            "description": "Platform administrator required"
+          },
+          "409": {
+            "description": "Refresh the directory and retry"
+          }
+        }
+      }
+    },
+    "/api/profile": {
+      "get": {
+        "summary": "Read own business account profile",
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Editable fields and version"
+          }
+        }
+      },
+      "post": {
+        "summary": "Update own profile",
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated four-hour token"
+          }
+        },
+        "description": "Send the current version, username and optional displayName, business (founder only), password and currentPassword. Changing sign-in details requires currentPassword."
+      }
+    },
+    "/api/crm-dashboard": {
+      "get": {
+        "summary": "Platform administrator dashboard and per-business resource totals",
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CRM directory with screen, playlist and media counts per business"
+          },
+          "403": {
+            "description": "Platform administrator required"
+          }
+        }
+      }
+    },
+    "/api/support": {
+      "get": {
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful ticket request"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Studio or role access denied"
+          }
+        },
+        "summary": "List support tickets or open one conversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Business members see their studio. Administrators see the platform queue and select x-studio to read a conversation."
+      },
+      "post": {
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful ticket request"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Studio or role access denied"
+          }
+        },
+        "summary": "Create a ticket, reply or update its status",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "requestId",
+                  "action"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "create",
+                      "reply",
+                      "update"
+                    ]
+                  },
+                  "subject": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "Open",
+                      "In progress",
+                      "Resolved"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

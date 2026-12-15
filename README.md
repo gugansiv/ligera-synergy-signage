@@ -1,1 +1,66 @@
-# ligera-synergy-signage
+# Ligera Synergy Signage
+An original Vercel application for Ligera Synergy. An administrator uploads public media, sequences playlists, pairs browser screens and publishes London-time daily schedules. The browser player polls for changes every 30 seconds and reports contact at most once per four minutes. Screens become offline after six minutes without contact. Playback requires a network connection to fetch signed media. MP4/WebM playback uses the shorter of the configured duration and the video length. Display playback is muted for kiosk autoplay.
+
+## Operator workflow
+1. Open the project domain and sign in with the separately supplied admin password.
+2. In Media, upload JPEG, PNG, WebP, MP4 or WebM (250 MB per file). Uploads go directly to the public media store. Anyone with a media URL can read that file.
+3. In Playlists, add items in order and set each duration in seconds. Use the up arrow or remove button to adjust the sequence. Editing an assigned playlist updates its screens on the next poll.
+4. In Screens, register the device and choose Assign playlist. Add an optional daily override using Europe/London time. Overnight schedules are supported.
+5. Use Player link to pair the device. Open the URL in Chromium on a Raspberry Pi, desktop or compatible signage browser. Use Full screen or launch Chromium in kiosk mode. Revoking the link disconnects previous copies on the next successful poll.
+6. Open /docs.html to experiment with the REST API. POST /api/session returns a four-hour token for the x-access-token header. Device credentials have a separate read-only scope. The app uses its own API and browser player.
+
+## Build and operate
+Use Node 22.12+ or 24. Run npm ci, npm test and npm run build. Deploy the source root to Vercel with the Vite framework; /api contains the Node functions and dist is the static output. For local integration run vercel dev with a separately connected private Blob store. Never use the production store for test fixtures. Connect the private workspace store with BLOB_READ_WRITE_TOKEN and the public media store with SIGNAGE_MEDIA_READ_WRITE_TOKEN. Configure SIGNAGE_ADMIN_HASH as a secret containing hex salt (16 random bytes), a colon, and hex scrypt output (32 bytes; N=32768, r=8, p=3; use the hex salt string as the scrypt salt). SIGNAGE_PASSWORD remains available for legacy installations. Set SIGNAGE_SECRET for an independent signing key if desired. Changing the signing key invalidates current sessions and device links. Known store keys are studio/workspace.json, status/<screen-id>.json and media/<uuid>.<extension>. Writes require the current workspace ETag for optimistic concurrency.
+
+## Studio 2 display and scheduling
+In Playlists, open Display settings to select a full-screen, split or three-zone composition. The side and banner zones each show one asset; videos in those zones loop independently. Rotate the layout for a portrait-mounted panel, add a logo, a London clock or a scrolling message. A separate playlist can supply advert inserts after blocks of main items. The final, shorter block also ends with an insert. Existing playlists start full-screen. Media supports GIF, AVIF, plain-text notices and sandboxed HTTPS pages in addition to the original upload types. Embedded providers must permit framing.
+
+Register screens, create a group and publish the same default and up to 20 ordered time windows to its current members in one save. Membership changes do not reprogram a screen until the next publish. Select weekdays and optional inclusive calendar dates. Equal start and end times cover the full day. Midnight windows use the starting day's weekday/date in Europe/London.
+
+Reports show up to 500 recent main-zone events per screen with CSV export. An event measures a notice displayed, image loaded or video started. It does not measure viewing time. Embedded pages, offline periods, secondary zones and unsent batches are excluded. Playback credentials and stored workspaces from the preceding version remain compatible.
+
+## Reference coverage
+The Setup tab covers browser pairing and links to vendor hardware downloads. The piSignage data sheet, user guide, layout guide, downloads catalog and GitHub player setup informed this independent implementation. Native image provisioning, USB/offline delivery, hardware power and GPIO, remote OS management, transcoding, licensed services, single sign-on and third-party account integrations require additional integration work. The browser player does not implement the vendor management protocol.
+
+For intermittent connections, open the paired browser player online, reload once, then choose Save offline loop. Keep the browser's site storage enabled. The player caches the current image/video/notice loop on that device and resumes online scheduling when contact returns. Save again after changing the loop. Offline content persists locally until cleared or replaced. A disconnected device receives revocation when it reconnects. Web pages require connectivity and are excluded from offline packages. Local browser quota and media CORS permissions apply.
+
+## Pair from a TV code or a phone
+Set the kiosk start address to the studio’s /tv page. On a new browser the player displays an eight-character code and a QR code. Scan it with a phone, sign into Studio, select the intended screen, and approve. Alternatively use Screens → Pair with code on a laptop. Register a screen in Studio first if needed. Codes refresh after ten minutes. Approval requires an administrator session and redemption requires a separate secret held by that kiosk. The browser saves its device pairing across restarts in the same browser profile. The original private player link remains available in Screens.
+
+### RSA-2048 credential signing
+
+Set the server-only production environment variable `SIGNAGE_RSA_PRIVATE_KEY`
+to a PEM-encoded 2048-bit RSA private key. Generate it with
+`openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048` and store the
+output in the hosting environment's secret manager. Keep it out of source,
+archives and client-side environment variables.
+
+With the key configured, newly issued studio sessions and display pairing
+credentials use RSA-PSS with SHA-256. Keep the existing signing secret during
+migration so valid legacy sessions and paired displays continue working.
+Replacing the RSA key requires RSA sessions to sign in again and RSA-paired
+displays to pair again. Continue using HTTPS and password hashing.
+
+### Browser sessions and administrator MFA
+
+Browser sign-in uses a Secure, HttpOnly, SameSite cookie. REST clients continue
+to receive a bearer token. The explicit logout endpoint revokes the active
+credential using private Blob storage. Session checks and public request
+limits depend on private Blob availability.
+
+Administrator MFA is enabled by setting `SIGNAGE_ADMIN_TOTP_KEY` to a
+random 20-byte seed encoded as 40 hexadecimal characters in the production
+secret manager. Enroll the same seed in the administrator's authenticator
+(Base32 encoding, six digits, SHA-1, 30-second period) before enabling it.
+Pass its current code as `code` to the administrator session endpoint.
+Keep a protected copy of the seed for recovery. The web form reveals the code
+field after an unsuccessful administrator sign-in.
+
+The Content Security Policy is in report-only mode. Review browser console
+violations on the studio, player and API documentation before enforcing it.
+
+## Source snapshot
+
+This export uses the 6 December 2026 sidebar update, which includes the security hardening changes. It includes the compiled Android launcher in `public/Signage.apk`. The Android launcher source and build instructions are in `signage-android/`.
+
+The historical Vercel team usage figures are omitted. The hosting screen shows an empty state until a deployment supplies a snapshot in `lib/hosting-usage.json`. Store production secrets in the deployment environment. Keep existing signing keys when migrating an installation.
