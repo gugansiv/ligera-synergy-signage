@@ -20,6 +20,53 @@
     }
   },
   "paths": {
+    "/api/admin-session": {
+      "post": {
+        "summary": "Sign in as a platform administrator",
+        "responses": {
+          "200": {
+            "description": "Successful JSON response"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session invalid or expired"
+          },
+          "409": {
+            "description": "Read workspace again before updating"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "maxLength": 256
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$"
+                  }
+                }
+              },
+              "example": {
+                "password": "your administrator password"
+              }
+            }
+          }
+        },
+        "description": "Supply the password and, if configured, an authenticator code. Omit username. Studio web clients use x-studio-browser: 1 to receive a secure session cookie instead of a bearer token."
+      }
+    },
     "/api/session": {
       "post": {
         "summary": "Sign in and obtain a token valid for 14,400 seconds",

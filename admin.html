@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101114" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Administrator sign in · Ligera Synergy</title>
+    <link rel="stylesheet" href="/src/admin.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/"><i aria-hidden="true"></i>Ligera Synergy</a>
+      <a href="/">← Studio sign in</a>
+    </header>
+    <main>
+      <section aria-labelledby="heading">
+        <svg class="shield" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="m24 4 16 6v12c0 10-7 17-16 22C15 39 8 32 8 22V10Z" />
+          <rect x="17" y="21" width="14" height="11" rx="2" />
+          <path d="M20 21v-3a4 4 0 0 1 8 0v3" />
+        </svg>
+        <h1 id="heading">Administrator sign in</h1>
+        <p>Manage businesses, screens and team access across Ligera Synergy.</p>
+        <form method="post" action="/api/admin-session">
+          <label for="password">Administrator password</label>
+          <div class="field">
+            <input
+              id="password"
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              required
+              maxlength="256"
+            />
+            <button type="button" id="show" aria-controls="password">Show</button>
+          </div>
+          <details id="mfa">
+            <summary>Use an authenticator code</summary>
+            <label for="code">Six-digit code</label>
+            <input
+              id="code"
+              name="code"
+              autocomplete="one-time-code"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+            />
+          </details>
+          <p id="error" role="alert"></p>
+          <button id="submit" type="submit" disabled>
+            Sign in as administrator <span aria-hidden="true">→</span>
+          </button>
+          <noscript>Enable JavaScript to sign in.</noscript>
+        </form>
+        <footer>Business owner or team member? <a href="/">Sign in to Studio</a></footer>
+      </section>
+    </main>
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>

@@ -2,7 +2,7 @@
 An original Vercel application for Ligera Synergy. An administrator uploads public media, sequences playlists, pairs browser screens and publishes London-time daily schedules. The browser player polls for changes every 30 seconds and reports contact at most once per four minutes. Screens become offline after six minutes without contact. Playback requires a network connection to fetch signed media. MP4/WebM playback uses the shorter of the configured duration and the video length. Display playback is muted for kiosk autoplay.
 
 ## Operator workflow
-1. Open the project domain and sign in with the separately supplied admin password.
+1. Open /admin for platform administrator sign-in. Business owners and team members sign in at / with their account username and password.
 2. In Media, upload JPEG, PNG, WebP, MP4 or WebM (250 MB per file). Uploads go directly to the public media store. Anyone with a media URL can read that file.
 3. In Playlists, add items in order and set each duration in seconds. Use the up arrow or remove button to adjust the sequence. Editing an assigned playlist updates its screens on the next poll.
 4. In Screens, register the device and choose Assign playlist. Add an optional daily override using Europe/London time. Overnight schedules are supported.
@@ -53,8 +53,7 @@ random 20-byte seed encoded as 40 hexadecimal characters in the production
 secret manager. Enroll the same seed in the administrator's authenticator
 (Base32 encoding, six digits, SHA-1, 30-second period) before enabling it.
 Pass its current code as `code` to the administrator session endpoint.
-Keep a protected copy of the seed for recovery. The web form reveals the code
-field after an unsuccessful administrator sign-in.
+Keep a protected copy of the seed for recovery. On /admin, expand Use an authenticator code before submitting. The field also opens after an unsuccessful administrator sign-in.
 
 The enforced Content Security Policy restricts scripts, workers, embedding,
 form destinations and base URLs. The broader media and network policy remains
@@ -65,7 +64,7 @@ individual random identifiers, so signing out affects only that login.
 ## Release checks
 
 Run `npm ci` followed by `npm run check` on Node 22.12+ or 24. This runs
-the regression suite, builds all four entry points and checks the generated
+the regression suite, builds all five entry points and checks the generated
 offline player manifest. Before promoting a deployment, use a test business
 to verify uploads, pairing, offline playback, revocation and administrator
 business creation against the configured private and public stores.

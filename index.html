@@ -6,11 +6,10 @@
 <main><section id="restore-session" hidden><p id="restore-status" role="status"></p><button type="button" id="restore-retry" hidden>Try again</button></section><section id="login" aria-label="Studio access">
   <div class="entry-layout">
     <div class="entry-title"><h1>Signage Studio</h1><p>Run ad campaigns across your screens.</p></div>
-    <form id="signin">
+    <form id="signin" method="post" action="/api/session">
       <h2>Sign in</h2>
-      <label>Account username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>Account username<input name="username" required pattern=".*\S.*" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
-      <label id="admin-code-field" hidden>Authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
       <button class="entry-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
       <button id="register-open" type="button" class="entry-register">Create your own studio</button>
     </form>
@@ -23,7 +22,7 @@
       <a href="/Signage.apk" download="Signage.apk"><i aria-hidden="true">↓</i><span><strong>Download Android app</strong></span><b aria-hidden="true">↓</b></a>
     </div>
   </section>
-  <footer class="entry-footer"><button type="button" id="tour-open">Explore the studio ↗</button><a href="/docs.html">REST API documentation ↗</a></footer>
+  <footer class="entry-footer"><button type="button" id="tour-open">Explore the studio ↗</button><a href="/admin">Administrator sign in</a><a href="/docs.html">REST API documentation ↗</a></footer>
 </section>
 <section id="studio" hidden><nav aria-label="Studio navigation"><div class="studio-brand"><i aria-hidden="true">▶</i><div>Ligera Synergy Signage Studio<small id="studio-name" hidden></small><small id="signed-role"></small></div></div><button id="menu" class="quiet" aria-controls="tabs" aria-expanded="false">Menu</button><div id="tabs"></div><button id="logout" class="quiet">Sign out</button></nav><section id="panel"></section><div id="mobile-nav" aria-label="Quick navigation"></div></section><p id="message" role="status" aria-live="polite"></p></main>
 <dialog id="modal"><form method="dialog" class="modalhead"><button class="quiet" aria-label="Close dialog">Close ×</button></form><div id="dialogbody"></div></dialog><script type="module" src="/src/studio.js"></script></body></html>

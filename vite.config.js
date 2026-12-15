@@ -3,7 +3,11 @@ import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 export default defineConfig({
-  build: { rollupOptions: { input: ['index.html', 'player.html', 'docs.html', 'support.html'] } },
+  build: {
+    rollupOptions: {
+      input: ['index.html', 'admin.html', 'player.html', 'docs.html', 'support.html'],
+    },
+  },
   plugins: [
     {
       name: 'player-shell-and-swagger',

@@ -75,6 +75,10 @@
   ],
   "rewrites": [
     {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
       "source": "/support",
       "destination": "/support.html"
     }

@@ -20,7 +20,7 @@ assert.match(worker, /studio-shell-[a-f0-9]{64}/);
 assert.ok(files.includes('/player.html'));
 for (const path of files) read(path);
 for (const type of ['fetch', 'install', 'activate']) assert.equal(typeof events[type], 'function');
-for (const page of ['index', 'player', 'docs', 'support']) {
+for (const page of ['index', 'admin', 'player', 'docs', 'support']) {
   const html = read(page + '.html');
   assert.doesNotMatch(html, /<script\b(?![^>]*\bsrc=)/i);
   const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)];

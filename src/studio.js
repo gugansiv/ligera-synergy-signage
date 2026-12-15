@@ -39,6 +39,8 @@ let stopSupport;
 const beginRefresh = latestRequest();
 let sessionGeneration = 0;
 function loggedOut() {
+  const returnToAdmin = state?.global ?? sessionStorage.getItem('studioAdminEntry') === '1';
+  sessionStorage.removeItem('studioAdminEntry');
   closeLink();
   sessionGeneration++;
   beginRefresh();
@@ -57,7 +59,8 @@ function loggedOut() {
   sessionStorage.removeItem('studioSession');
   modal.close();
   $('#studio').hidden = true;
-  $('#login').hidden = false;
+  if (returnToAdmin) location.replace('/admin');
+  else $('#login').hidden = false;
 }
 async function api(path, post, studio = sessionStorage.getItem('selectedStudio') || '') {
   const generation = sessionGeneration;
@@ -1239,13 +1242,12 @@ $('#signin').onsubmit = async (event) => {
   try {
     sessionStorage.removeItem('selectedStudio');
     token = (await api('session', Object.fromEntries(new FormData(form)))).token;
+    sessionStorage.removeItem('studioAdminEntry');
     sessionGeneration++;
     sessionStorage.setItem('studioSession', token);
     form.reset();
     await restoreSession();
   } catch (error) {
-    if (error.status === 401 && !form.elements.username.value)
-      $('#admin-code-field').hidden = false;
     notice(error.message);
   } finally {
     if (button) button.disabled = false;

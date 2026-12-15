@@ -49,6 +49,7 @@ const getOnly = ['GET'],
   both = ['GET', 'POST'];
 const methods = {
   session: postOnly,
+  'admin-session': postOnly,
   register: postOnly,
   health: getOnly,
   'public-support': postOnly,
@@ -85,7 +86,7 @@ export default async function handler(req, res) {
       fail('Method not allowed.', 405);
     }
     await prepareBrowserSession(req, res, {
-      verify: !['session', 'register', 'health', 'public-support'].includes(route),
+      verify: !['session', 'admin-session', 'register', 'health', 'public-support'].includes(route),
     });
     if (route === 'logout' && method === 'POST') return await endBrowserSession(req, res);
     if (route === 'hosting') {
@@ -98,7 +99,16 @@ export default async function handler(req, res) {
         storageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
         publicMediaConfigured: Boolean(process.env.SIGNAGE_MEDIA_READ_WRITE_TOKEN),
       });
-    if (route === 'session' && method === 'POST') {
+    if (route === 'session' || route === 'admin-session') {
+      // Keep the documented password-only REST flow for non-browser clients.
+      if (route === 'admin-session' && Object.hasOwn(b, 'username'))
+        fail('Use the studio sign-in page for business accounts.', 400);
+      if (
+        route === 'session' &&
+        req.headers['x-studio-browser'] === '1' &&
+        (typeof b.username !== 'string' || !b.username.trim())
+      )
+        fail('Enter your account username or use Administrator sign in.', 400);
       await limitPublicRequest(req, res, 'login');
       return res.json({ token: await login(b), expires_in: 14400 });
     }
