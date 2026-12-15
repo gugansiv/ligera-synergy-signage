@@ -12,7 +12,41 @@ import {
   playableFeed,
 } from './offline.js';
 import { layouts, zones } from '../lib/presentation.js';
-let fit = 'cover';
+import { eligible } from '../lib/playback.js';
+let fit = 'cover',
+  fading = false;
+let alertId, alertTimer, sourceFeed;
+const alertPanel = document.createElement('section');
+alertPanel.className = 'player-broadcast';
+alertPanel.hidden = true;
+alertPanel.setAttribute('role', 'alert');
+document.body.append(alertPanel);
+function displayAlert(b) {
+  if (!b || b.ends <= Date.now()) {
+    clearTimeout(alertTimer);
+    alertPanel.hidden = true;
+    alertId = null;
+    return;
+  }
+  if (alertId === b.id) return;
+  closeLink();
+  clearTimeout(alertTimer);
+  alertId = b.id;
+  document.querySelectorAll('#stage video').forEach((video) => (video.muted = true));
+  const title = document.createElement('h1'),
+    message = document.createElement('p');
+  title.textContent = b.kind;
+  message.textContent = b.message;
+  alertPanel.dataset.level = b.kind;
+  alertPanel.replaceChildren(title, message);
+  alertPanel.hidden = false;
+  alertTimer = setTimeout(() => displayAlert(null), Math.max(0, b.ends - Date.now()));
+}
+// Transient alerts must never enter saved media or Wi-Fi transfers.
+function receiveAlert(feed) {
+  displayAlert(feed.broadcast);
+  delete feed.broadcast;
+}
 function mediaNode(asset) {
   const text = asset.mime === 'text/plain';
   if (asset.mime === 'text/html') {
@@ -52,6 +86,7 @@ function configure(display = {}, regions = {}) {
   stage.classList.toggle('sideways', sideways);
   stage.style.transform = 'translate(-50%,-50%) rotate(' + rotation + 'deg)';
   fit = display.fit || 'cover';
+  fading = !!display.fade;
   main.style.gridArea = 'main';
   grid.querySelectorAll('aside').forEach((el) => el.remove());
   for (const z of zones(layout).slice(1)) {
@@ -181,6 +216,10 @@ function play() {
   current = el;
   function next() {
     if (current !== el) return;
+    if (sourceFeed?.display?.loop === false && index === items.length - 1) {
+      message('Playback complete.');
+      return;
+    }
     index = (index + 1) % items.length;
     play();
   }
@@ -189,26 +228,43 @@ function play() {
     timer = setTimeout(callback, ms);
   }
   function advance() {
-    if (items.length === 1 && !slot.advert && video && !el.error) {
+    if (
+      sourceFeed?.display?.loop !== false &&
+      items.length === 1 &&
+      !slot.advert &&
+      video &&
+      !el.error
+    ) {
       el.currentTime = 0;
       lastTime = -1;
       watch(20000);
       el.play().catch(() => {
         if (current === el) next();
       });
-      record(item);
+      if (!alertId) record(item);
     } else next();
   }
   function reveal() {
     if (current !== el || visible) return;
     visible = true;
+    if (video && sourceFeed?.display?.sound && !alertId) {
+      el.muted = false;
+      el.play().catch(() => {
+        if (current === el) {
+          el.muted = true;
+          void el.play().catch(() => {});
+        }
+      });
+    }
     el.style.opacity = '';
+    if (fading && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 340 });
     for (const node of Array.from(main.childNodes)) {
       if (node === el) continue;
       if (node.nodeType === 1) release(node);
       else node.remove();
     }
-    if (el.tagName !== 'IFRAME') record(item);
+    if (!alertId && el.tagName !== 'IFRAME') record(item);
     watch(video ? 20000 : item.seconds * 1000);
   }
   el.style.opacity = '0';
@@ -255,18 +311,55 @@ async function applySaved(record) {
 }
 function applyFeed(feed, offline) {
   if (!offline) retireMedia();
+  sourceFeed = feed;
   const changed = feed.revision !== revision || offlinePlaying !== offline;
   offlinePlaying = offline;
-  items = feed.items;
-  adverts = feed.adverts || [];
+  const allowed = (item) => eligible(item, pair?.id);
+  items = feed.items.filter(allowed);
+  adverts = (feed.adverts || []).filter(allowed);
   if (!changed) return;
   adIndex = 0;
   index = 0;
-  configure(feed.display, feed.regions);
+  configure(
+    feed.display,
+    Object.fromEntries(Object.entries(feed.regions || {}).filter(([, v]) => allowed(v)))
+  );
   revision = feed.revision;
   play();
 }
 
+// Recheck cached content at the London minute boundary, even with no network.
+let lastMinute = -1;
+setInterval(() => {
+  const minute = Math.floor(Date.now() / 60000);
+  if (minute === lastMinute || !sourceFeed || !pair) return;
+  lastMinute = minute;
+  const feed = sourceFeed;
+  if (
+    ![...feed.items, ...(feed.adverts || []), ...Object.values(feed.regions || {})].some(
+      (i) => i.rule || i.until || i.from
+    )
+  )
+    return;
+  const available = (i) => eligible(i, pair.id);
+  const next = feed.items.filter(available);
+  const nextAds = (feed.adverts || []).filter(available);
+  const regions = Object.entries(feed.regions || {}).filter(([, v]) => available(v));
+  const different = (a, b) => a.length !== b.length || a.some((v, i) => v !== b[i]);
+  if (
+    different(next, items) ||
+    different(nextAds, adverts) ||
+    regions.length !== Object.keys(feed.regions || {}).length
+  ) {
+    cancelSlot();
+    main.replaceChildren();
+    configure(feed.display, Object.fromEntries(regions));
+    items = next;
+    adverts = nextAds;
+    index = adIndex = 0;
+    play();
+  }
+}, 1000);
 const android = bundledPlayer() || /Android/i.test(navigator.userAgent);
 const wifiButton = document.querySelector('#wifi'),
   resumeButton = document.querySelector('#resume');
@@ -327,6 +420,7 @@ resumeButton.onclick = async () => {
     );
     if (pair !== currentPair) return;
     if (!feed?.revision || !Array.isArray(feed.items)) throw Error('Invalid studio response.');
+    receiveAlert(feed);
     updateKey(feed.wifiKey);
     delete feed.wifiKey;
     if (playableFeed(feed)) await saveOffline(feed, pair.id);
@@ -401,6 +495,8 @@ async function syncLoop(manual = false) {
   }
 }
 function revokePairing() {
+  sourceFeed = null;
+  displayAlert(null);
   retireMedia();
   closeLink();
   updateKey(null);
@@ -450,6 +546,7 @@ async function poll() {
       return;
     }
     if (!feed?.revision || !Array.isArray(feed.items)) throw Error('Invalid playlist response.');
+    receiveAlert(feed);
     updateKey(feed.wifiKey);
     delete feed.wifiKey;
     if (!localMode && saving && onlineFeed?.revision !== feed.revision) cancelSave();

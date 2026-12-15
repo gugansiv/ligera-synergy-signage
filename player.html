@@ -42,4 +42,10 @@ body:has(.pairing) #tools{position:static;padding:8px 14px max(12px,env(safe-are
  .pair-card canvas{width:136px!important}
  #tv-code{margin:10px 0}
 }
+body:has(.player-broadcast:not([hidden])) #stage {visibility:hidden}
+.player-broadcast{position:fixed;inset:0;z-index:9;background:#961f27;display:grid;align-content:center;justify-items:center;text-align:center;padding:5vmin;color:white;overflow:auto}
+.player-broadcast[data-level="Warning"]{background:#ffc766;color:#221500}
+.player-broadcast[data-level="Information"]{background:#164563}
+.player-broadcast h1{font-size:8vmin;margin:0 0 3vmin}
+.player-broadcast p{font-size:clamp(18px,5vmin,88px);line-height:1.2;overflow-wrap:anywhere;white-space:pre-wrap;max-width:100%;margin:0}
 </style><link rel="icon" href="/ligera-mark.jpg"></head><body><div id="stage" style="transform:translate(-50%,-50%)"><div id="zones"><main class="zone">Connecting to the studio…</main></div><div id="ticker" hidden><span></span></div><img id="logo" alt="" hidden><time id="clock" hidden></time></div><div id="tools" role="group" aria-label="Player controls"><span id="feedback" role="status"></span><button id="install" hidden>Install player</button><button hidden id="wifi">Wi-Fi transfer</button><button hidden id="resume">Resume studio</button><button id="offline" hidden>Save for offline use</button><button id="full">Full screen</button></div><script type="module" src="/src/player.js"></script></body></html>

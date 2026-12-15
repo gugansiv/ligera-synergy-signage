@@ -1,3 +1,5 @@
+import { customer } from './customer.js';
+import { localDate } from '../lib/playback.js';
 import { openLink, closeLink } from './wifi.js';
 import { requestJSON, latestRequest } from './network.js';
 import { hostingPage } from './hosting.js';
@@ -86,15 +88,18 @@ async function api(path, post, studio = sessionStorage.getItem('selectedStudio')
     throw error;
   }
 }
-const liveView = (page) => ['Overview', 'Screens', 'Groups'].includes(page);
+const liveView = (page) => ['Overview', 'Screens', 'Groups', 'Broadcast'].includes(page);
 async function refresh() {
   const isCurrent = beginRefresh();
   const adminEntry = sessionStorage.getItem('studioAdminEntry') === '1';
-  const target = state ? tab : sessionStorage.getItem('studioPage') || (adminEntry ? 'Dashboard' : 'Overview');
-  const live = liveView(target) || quickPair || scannedCode || sessionStorage.getItem('openStudioOnce');
+  const target = state
+    ? tab
+    : sessionStorage.getItem('studioPage') || (adminEntry ? 'Dashboard' : 'Overview');
+  const live =
+    liveView(target) || quickPair || scannedCode || sessionStorage.getItem('openStudioOnce');
   // Start independent reads together. Keep errors attached even if the workspace fails first.
-  const dashboard = adminEntry && target === 'Dashboard' && !live && !location.hash
-    ? api('crm-dashboard') : null;
+  const dashboard =
+    adminEntry && target === 'Dashboard' && !live && !location.hash ? api('crm-dashboard') : null;
   dashboard?.catch(() => {});
   const data = await api(live ? 'workspace' : 'workspace?summary=1');
   if (!isCurrent() || !token) return;
@@ -221,11 +226,18 @@ const sections = [
   'Media',
   'Playlists',
   'Campaign planner',
+  'Layouts',
+  'Broadcast',
+  'Licences',
   'Reports',
   'Setup',
   'Support',
 ];
 const paths = {
+  Layouts: 'M3 4h18v16H3z M3 15h18 M14 4v11',
+  Broadcast:
+    'M12 10v4m-4-8a8 8 0 0 0 0 12m8-12a8 8 0 0 1 0 12M5 3a12 12 0 0 0 0 18M19 3a12 12 0 0 1 0 18',
+  Licences: 'M3 5h18v14H3z M3 10h18 M7 15h3',
   Overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   Media: 'M3 4h18v16H3z M4 17l5-5 4 4 3-3 5 5 M15 8h1',
   Playlists: 'M3 5h17 M3 10h11 M3 15h7 M15 13l6 4-6 4z',
@@ -252,7 +264,7 @@ function icon(name) {
     '"/></svg>'
   );
 }
-function screenCard(sc) {
+function screenCard(sc, studio) {
   const status = seen(sc);
   const time = sc.lastSeen ? new Date(sc.lastSeen) : null;
   const minutes = time ? Math.max(0, Math.floor((Date.now() - time.getTime()) / 60000)) : 0;
@@ -271,7 +283,9 @@ function screenCard(sc) {
             minute: '2-digit',
           });
   return (
-    '<article class="display-card"><div class="screen-identity"><span class="screen-symbol">' +
+    '<article class="display-card">' +
+    studio.card(sc) +
+    '<div class="screen-identity"><span class="screen-symbol">' +
     icon('Screens') +
     '</span><div><h3>' +
     esc(sc.name) +
@@ -297,6 +311,9 @@ function screenCard(sc) {
 const views = { screens: 'Table', media: 'Table' };
 let assetQuery = '';
 const crm = businessCRM({ api, esc, btn, label, form, dialog, modal, notice });
+function customerTools() {
+  return customer({ state, api, esc, options, save, form, dialog, seen, btn, panel, notice });
+}
 function draw(dashboard) {
   stopSupport?.();
   stopSupport = null;
@@ -308,13 +325,19 @@ function draw(dashboard) {
     Overview: 'Studio overview',
   };
   if (state.platformOnly && tab !== 'Support' && !platformTabs.includes(tab)) tab = 'Dashboard';
-  const navItems = state.platformOnly
+  const allowedTabs = state.platformOnly
     ? [...platformTabs, 'Support']
     : state.global
       ? [...platformTabs, ...sections, 'Accounts']
       : state.role === 'owner'
         ? [...sections, 'Accounts']
         : sections;
+  const owner = state.global || state.role === 'owner';
+  const navItems = allowedTabs.filter(
+    (t) =>
+      !(['Broadcast', 'Licences'].includes(t) && !owner) &&
+      (t !== 'Layouts' || may(state, 'playlists'))
+  );
   if (!navItems.includes(tab) || (tab === 'Reports' && !may(state, 'reports')))
     tab = state.global ? 'Dashboard' : 'Overview';
   sessionStorage.setItem('studioPage', tab);
@@ -363,7 +386,8 @@ function draw(dashboard) {
     panel.innerHTML = '<p role="status">Checking display connections…</p>';
     refresh().catch((error) => {
       if (!state?.deferredStatus || !liveView(tab)) return;
-      panel.innerHTML = '<p role="status">Unable to load display status.</p>' + btn('refresh', 'Try again');
+      panel.innerHTML =
+        '<p role="status">Unable to load display status.</p>' + btn('refresh', 'Try again');
       notice(error.message);
     });
     return;
@@ -382,14 +406,28 @@ function draw(dashboard) {
   }
   const heading = (title, action = '') =>
     '<div class="sectionhead"><h2>' + title + '</h2>' + action + '</div>';
+  const studio = customerTools();
+  if (tab === 'Broadcast') return studio.broadcast();
+  if (tab === 'Layouts') return studio.designer();
+  if (tab === 'Licences') return studio.licenses();
   if (tab === 'Overview') {
     const cards =
-      state.screens.map(screenCard).join('') ||
+      state.screens.map((sc) => screenCard(sc, studio)).join('') ||
       '<p>Register a screen to see its playback and connection status.</p>';
     const online = state.screens.filter((s) => seen(s) === 'Online').length;
     const metrics = [
       ['Screens', 'Screens', state.screens.length, online + ' online'],
-      ['Media', 'Media assets', state.assets.length, ''],
+      [
+        'Media',
+        'Expiring in 7 days',
+        state.assets.filter(
+          (a) =>
+            a.until &&
+            a.until >= localDate() &&
+            a.until <= localDate(new Date(Date.now() + 7 * 86400000))
+        ).length,
+        'Media assets',
+      ],
       ['Playlists', 'Playlists', state.playlists.length, ''],
     ];
     panel.innerHTML =
@@ -397,6 +435,7 @@ function draw(dashboard) {
       esc(state.business || 'Ligera Synergy') +
       '</p><h1>Studio overview</h1></div>' +
       '<div class="head-tools">' +
+      (owner ? '<button class="quiet" data-tab="Broadcast">Broadcast</button>' : '') +
       btn('refresh', 'Refresh') +
       btn('screen', '+ Add screen') +
       '</div>' +
@@ -418,11 +457,16 @@ function draw(dashboard) {
         )
         .join('') +
       '</div>' +
-      ui.insights() +
-      heading('Your screens', state.screens.length ? btn('code', 'Pair display') : '') +
+      heading('Scheduled previews', state.screens.length ? btn('code', 'Pair display') : '') +
       '<div class="displays">' +
       cards +
-      '</div>';
+      '</div><section id="daily"></section>' +
+      (owner ? studio.pricing() : '') +
+      '<details class="box health-detail"><summary>Screen health and locations</summary>' +
+      ui.insights() +
+      '</details>';
+    studio.hydrate(panel);
+    studio.timeline();
   }
   if (tab === 'Campaign planner') showPlanner({ panel, state, esc, btn });
   if (tab === 'Groups') {
@@ -631,53 +675,6 @@ function businessFields() {
 }
 const field = (name, value = '') =>
   '<input name="' + name + '" value="' + esc(value) + '" maxlength="100" required>';
-function playlist(id) {
-  if (!state.assets.length) throw Error('Upload media first.');
-  const old = state.playlists.find((x) => x.id === id);
-  const sequence = structuredClone(old?.items || []);
-  form(
-    old ? 'Edit playlist' : 'Create playlist',
-    label('Playlist name', field('name', old?.name)) +
-      label('Media', '<select id="pick">' + options(state.assets) + '</select>') +
-      '<button type="button" class="quiet" id="add">Add to sequence</button><div class="items" id="seq"></div>',
-    'Save playlist',
-    (fd) => save({ action: 'playlist', id: old?.id, name: fd.get('name'), items: sequence })
-  );
-  function render() {
-    const el = $('#seq');
-    el.innerHTML = sequence
-      .map(
-        (x, i) =>
-          '<div class="item"><span>' +
-          esc(state.assets.find((a) => a.id === x.asset)?.name) +
-          '</span><input aria-label="Duration in seconds" type="number" min="1" max="3600" value="' +
-          x.seconds +
-          '" data-duration="' +
-          i +
-          '"><div><button type="button" class="quiet" data-move="' +
-          i +
-          '" aria-label="Move earlier">↑</button><button type="button" class="quiet" data-remove="' +
-          i +
-          '" aria-label="Remove item">×</button></div></div>'
-      )
-      .join('');
-  }
-  $('#add').onclick = () => {
-    sequence.push({ asset: $('#pick').value, seconds: 10 });
-    render();
-  };
-  $('#seq').oninput = (e) => {
-    if (e.target.dataset.duration !== undefined)
-      sequence[+e.target.dataset.duration].seconds = Number(e.target.value);
-  };
-  $('#seq').onclick = (e) => {
-    const { move, remove } = e.target.dataset;
-    if (remove !== undefined) sequence.splice(+remove, 1);
-    if (+move > 0) [sequence[move - 1], sequence[move]] = [sequence[move], sequence[move - 1]];
-    render();
-  };
-  render();
-}
 async function loadAccounts() {
   const requestToken = token;
   const data = await api('accounts');
@@ -983,7 +980,14 @@ async function act(action, id, kind) {
       'Duplicate playlist',
       label('New name', field('name', (p.name + ' copy').slice(0, 100))),
       'Create copy',
-      (fd) => save({ action: 'playlist', name: fd.get('name'), items: p.items, display: p.display })
+      (fd) =>
+        save({
+          action: 'playlist',
+          name: fd.get('name'),
+          items: p.items,
+          display: p.display,
+          loop: p.loop,
+        })
     );
   }
   if (action === 'assetDetails') {
@@ -1121,7 +1125,7 @@ async function act(action, id, kind) {
         await save({ action: 'asset', name: f.name.slice(0, 100), mime: f.type, path });
       }
     );
-  if (action === 'playlist') playlist(id);
+  if (action === 'playlist') customerTools().playlist(id);
   if (action === 'publish') {
     if (!state.playlists.length) throw Error('Create a playlist first.');
     const sc = state.screens.find((x) => x.id === id),

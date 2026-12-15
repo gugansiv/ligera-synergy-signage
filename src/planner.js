@@ -1,3 +1,4 @@
+import { eligible } from '../lib/playback.js';
 import { currentList } from '../lib/model.js';
 
 export function showPlanner({ panel, state, esc, btn }) {
@@ -44,7 +45,12 @@ export function showPlanner({ panel, state, esc, btn }) {
             esc(playlist?.name || 'No playlist assigned') +
             '</strong><p>' +
             (playlist
-              ? playlist.items.length + ' playlist items'
+              ? playlist.items.filter((item) => {
+                  const asset = state.assets.find((a) => a.id === item.asset);
+                  return asset && eligible(asset, s.id, when) && eligible(item, s.id, when);
+                }).length +
+                ' eligible items of ' +
+                playlist.items.length
               : 'Choose a default playlist or schedule.') +
             '</p></div>' +
             btn('program', 'Edit schedule', s.id) +

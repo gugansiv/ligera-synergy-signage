@@ -81,6 +81,7 @@ export function productionTools({ state, form, label, field, options, save, esc 
         name: p.name,
         items: p.items,
         display: {
+          ...d,
           ...Object.fromEntries(fd),
           rotate: Number(fd.get('rotate')),
           clock: fd.has('clock'),

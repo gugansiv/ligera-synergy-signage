@@ -1,3 +1,4 @@
+import { eligible, activeBroadcast, localDate } from '../lib/playback.js';
 import { deviceLogin } from '../lib/admin-device.js';
 import { mapLimited, playbackEvents, sendError } from '../lib/operations.js';
 import { changeAdministratorPassword } from '../lib/admin-password.js';
@@ -94,7 +95,14 @@ export default async function handler(req, res) {
       fail('Method not allowed.', 405);
     }
     await prepareBrowserSession(req, res, {
-      verify: !['session', 'admin-session', 'admin-device', 'register', 'health', 'public-support'].includes(route),
+      verify: ![
+        'session',
+        'admin-session',
+        'admin-device',
+        'register',
+        'health',
+        'public-support',
+      ].includes(route),
     });
     if (route === 'logout' && method === 'POST') return await endBrowserSession(req, res);
     if (route === 'admin-device') {
@@ -189,8 +197,11 @@ export default async function handler(req, res) {
         return res.json({ ...empty(), ...ctx, version: 'new' });
       fail('Select a business first.', 410);
     }
-    if (route === 'workspace' && method === 'POST')
-      requireAccess(ctx, requiredAccess(b.action, b.kind));
+    if (route === 'workspace' && method === 'POST') {
+      if (['broadcast', 'cancelBroadcast'].includes(b.action)) {
+        if (!ctx.global && ctx.role !== 'owner') fail('Business owner permission required.', 403);
+      } else requireAccess(ctx, requiredAccess(b.action, b.kind));
+    }
     if (route === 'pair') requireAccess(ctx, 'screens');
     if (route === 'reports') requireAccess(ctx, 'reports');
     const studio = ctx?.studio || playerStudio(route === 'feed' ? req.query.screen : b.screen);
@@ -319,23 +330,25 @@ export default async function handler(req, res) {
           allowOverwrite: true,
         });
       const list = data.playlists.find((p) => p.id === currentList(sc));
-      const today = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Europe/London',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(new Date());
+      const now = new Date();
+      const today = localDate(now);
+      const broadcast = activeBroadcast(data, sc.id, now.getTime());
       const usable = new Set(
         data.assets
           .filter((a) => (!a.from || a.from <= today) && (!a.until || a.until >= today))
           .map((a) => a.id)
       );
-      const display = list?.display || { layout: '1', fit: 'cover', rotate: 0 };
+      const display = {
+        ...(list?.display || { layout: '1', fit: 'cover', rotate: 0 }),
+        ...(list?.loop === false ? { loop: false } : {}),
+      };
       const ad = data.playlists.find((p) => p.id === display.ad);
       const byId = new Map(data.assets.map((a) => [a.id, a]));
       const describe = async (id) => {
         const a = byId.get(id);
         return {
+          ...(a.from ? { from: a.from } : {}),
+          ...(a.until ? { until: a.until } : {}),
           name: a.name,
           mime: a.mime,
           ...(a.mime === 'text/plain'
@@ -343,9 +356,10 @@ export default async function handler(req, res) {
             : { url: a.url || (await mediaURL(a.path)) }),
         };
       };
-      const advertsInDate = (ad?.items || []).filter((i) => usable.has(i.asset));
+      const enabled = (i) => usable.has(i.asset) && eligible(i, sc.id, now);
+      const advertsInDate = (ad?.items || []).filter(enabled);
       const slots = arrangeAdverts(
-        (list?.items || []).filter((i) => usable.has(i.asset)),
+        (list?.items || []).filter(enabled),
         advertsInDate.map((i) => ({ ...i, advert: true })),
         display.every
       );
@@ -365,7 +379,7 @@ export default async function handler(req, res) {
         .digest('base64url');
       // Refresh temporary media links before the minimum remaining delegation lifetime.
       const period = sources.some((a) => a.path && !a.url) ? Math.floor(Date.now() / 180000) : 0;
-      const version = revision + '.' + period;
+      const version = revision + '.' + period + '.' + (broadcast?.id || '-');
       res.setHeader('X-Feed-Version', version);
       if (req.headers['x-feed-version'] === version) return res.status(204).end();
       const assets = new Map(await mapLimited([...ids], async (id) => [id, await describe(id)]));
@@ -377,6 +391,7 @@ export default async function handler(req, res) {
           .map((z) => [z, assets.get(display[z])])
       );
       return res.json({
+        broadcast,
         screen: sc.name,
         wifiKey: sign('wifi-link.' + studio),
         playlist: list?.name || null,
