@@ -245,3 +245,50 @@ body:has(#studio:not([hidden])) main{max-width:none;padding:0}
 #panel .card > button {padding:9px 12px;margin:4px 2px 4px 0;font-size:.88rem}
 #panel .card > button:not(:first-of-type) {color:#bde9ff;background:#1a324b}
 #panel .box :is(input,textarea,select) {min-width:0}
+
+/* Use the available window and keep the navigation and content independently accessible. */
+@media(min-width:801px) {
+  #studio {height:100vh;height:100dvh;min-height:0;grid-template-rows:minmax(0,1fr)}
+  #panel {max-width:none;overflow:auto;overscroll-behavior:contain;padding:clamp(18px,2.5vw,48px)}
+  #studio .overview-head,#studio .sectionhead {flex-wrap:wrap}
+  .displays {grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr))}
+  .display-card {padding:16px;gap:14px}
+  .display-actions {gap:6px}
+  .display-actions button,.display-actions .more summary {padding:8px}
+  .screen-identity {gap:8px}
+  .screen-identity h3 {font-size:1rem}
+  .screen-symbol {width:34px;height:34px}
+}
+@media(min-width:801px) and (max-height:900px) {
+  #panel {padding:clamp(14px,2.6dvh,24px) clamp(16px,2vw,32px)}
+  #panel h1 {font-size:clamp(30px,4.6dvh,41px)}
+  #studio #tabs {gap:2px}
+  #studio #tabs button {padding:8px 10px}
+  #studio nav {gap:12px;padding-block:14px}
+  #panel .metrics {margin:16px 0}
+  #panel .metrics button {padding:12px 16px;gap:2px}
+  .metrics strong,.crm-kpis strong {font-size:1.8rem}
+  .insights {margin-bottom:16px}
+  .insights section,.crm-panel,.crm-kpis article,#studio .crm-banner {padding:14px 16px}
+  .places {max-height:110px}
+  .places>div {margin:8px 0;gap:5px}
+  .health {margin-top:8px;gap:15px}
+  .dial {width:82px;height:82px}
+  .dial b {width:64px;height:64px;font-size:18px}
+  #studio .sectionhead {margin-bottom:12px;padding-bottom:8px}
+  #studio .sectionhead h2 {font-size:1.45rem}
+  .display-card {gap:12px;padding:14px}
+  .display-actions {padding-top:10px}
+  .crm-shell {gap:14px}
+}
+@media(min-width:960px) and (max-width:1100px) {
+  .insights {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:800px) {
+  #studio {min-height:100dvh}
+  #panel .metrics button {padding:12px;gap:4px}
+  .insights section,.display-card {padding:15px}
+  .insights,.display-card {gap:12px}
+  .insights {margin-bottom:18px}
+  .places>div {margin:9px 0}
+}

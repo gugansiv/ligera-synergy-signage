@@ -86,9 +86,17 @@ async function api(path, post, studio = sessionStorage.getItem('selectedStudio')
     throw error;
   }
 }
+const liveView = (page) => ['Overview', 'Screens', 'Groups'].includes(page);
 async function refresh() {
   const isCurrent = beginRefresh();
-  const data = await api('workspace');
+  const adminEntry = sessionStorage.getItem('studioAdminEntry') === '1';
+  const target = state ? tab : sessionStorage.getItem('studioPage') || (adminEntry ? 'Dashboard' : 'Overview');
+  const live = liveView(target) || quickPair || scannedCode || sessionStorage.getItem('openStudioOnce');
+  // Start independent reads together. Keep errors attached even if the workspace fails first.
+  const dashboard = adminEntry && target === 'Dashboard' && !live && !location.hash
+    ? api('crm-dashboard') : null;
+  dashboard?.catch(() => {});
+  const data = await api(live ? 'workspace' : 'workspace?summary=1');
   if (!isCurrent() || !token) return;
   const initial = !state;
   state = data;
@@ -133,7 +141,7 @@ async function refresh() {
     notice('Pairing requires screen management access.');
   }
   if (scannedCode) tab = 'Screens';
-  draw();
+  draw(dashboard);
   if (scannedCode) {
     const code = scannedCode;
     scannedCode = null;
@@ -289,7 +297,7 @@ function screenCard(sc) {
 const views = { screens: 'Table', media: 'Table' };
 let assetQuery = '';
 const crm = businessCRM({ api, esc, btn, label, form, dialog, modal, notice });
-function draw() {
+function draw(dashboard) {
   stopSupport?.();
   stopSupport = null;
   const ui = workspaceViews({ state, esc, btn, more, seen, listName, currentList });
@@ -351,6 +359,15 @@ function draw() {
       .join('') +
     (state.global ? btn('adminPassword', 'Change password') : btn('myProfile', 'My profile'));
   tabs.scrollTop = tabScroll;
+  if (liveView(tab) && state.deferredStatus) {
+    panel.innerHTML = '<p role="status">Checking display connections…</p>';
+    refresh().catch((error) => {
+      if (!state?.deferredStatus || !liveView(tab)) return;
+      panel.innerHTML = '<p role="status">Unable to load display status.</p>' + btn('refresh', 'Try again');
+      notice(error.message);
+    });
+    return;
+  }
   if (tab === 'Support') {
     stopSupport = supportPage({ panel, state, api, esc, form, label, modal, notice });
     return;
@@ -360,7 +377,7 @@ function draw() {
     return;
   }
   if (state.global && platformTabs.includes(tab) && tab !== 'Businesses') {
-    crm.overview(panel, state.studio, tab).catch((e) => notice(e.message));
+    crm.overview(panel, state.studio, tab, dashboard).catch((e) => notice(e.message));
     return;
   }
   const heading = (title, action = '') =>
@@ -1216,6 +1233,8 @@ $('#studio').onclick = async (e) => {
   }
   if (b.dataset.tab) {
     tab = b.dataset.tab;
+    panel.scrollTop = 0;
+    window.scrollTo(0, 0);
     $('#studio').classList.remove('menu-open');
     $('#menu').setAttribute('aria-expanded', 'false');
     draw();

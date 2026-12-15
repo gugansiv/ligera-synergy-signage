@@ -1,5 +1,5 @@
 import { requestJSON } from './network.js';
-import QRCode from 'qrcode';
+
 
 const $ = (id) => document.getElementById(id);
 const form = document.querySelector('form');
@@ -71,7 +71,7 @@ async function post(body, path = 'admin-device') {
       headers: { 'Content-Type': 'application/json', 'x-studio-browser': '1' },
       body: JSON.stringify(body),
     },
-    60000
+    body.action === 'status' ? 8000 : 60000
   );
   return data;
 }
@@ -109,6 +109,7 @@ form.onsubmit = async (event) => {
         )
       : await post({ action: mode, code: code.value, ticket });
     if (data?.uri && data.ticket) {
+      const { default: QRCode } = await import('qrcode');
       await QRCode.toCanvas($('qr'), data.uri, { width: 224, margin: 4 });
       ticket = data.ticket;
       render('confirm');

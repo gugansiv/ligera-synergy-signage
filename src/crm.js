@@ -89,10 +89,17 @@ export function businessCRM({ api, esc, btn, label, form, dialog, modal, notice 
     };
     rows();
   }
-  async function overview(panel, studio, page) {
+  async function overview(panel, studio, page, dashboard) {
     panel.innerHTML = '<div class="crm-shell" aria-live="polite">Loading platform records…</div>';
     const host = panel.firstElementChild;
-    const data = await api(page === 'Dashboard' ? 'crm-dashboard' : 'studios');
+    let data;
+    try {
+      data = await (page === 'Dashboard' ? dashboard || api('crm-dashboard') : api('studios'));
+    } catch (error) {
+      if (!host.isConnected) return;
+      host.innerHTML = '<p>Could not load platform records.</p>' + btn('refresh', 'Try again');
+      throw error;
+    }
     if (!host.isConnected) return;
     directory = data;
     const all = data.studios,

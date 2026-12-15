@@ -198,14 +198,19 @@ export default async function handler(req, res) {
     const state = await read(path);
     const data = state?.data || empty();
     if (route === 'workspace' && method === 'GET') {
-      const screens = await mapLimited(data.screens, async (sc) => ({
-        ...sc,
-        lastSeen: (await read('status/' + sc.id + '.json'))?.data.time || null,
-      }));
+      // Only the live views need a separate storage read for each display.
+      const summary = req.query.summary === '1';
+      const screens = summary
+        ? data.screens
+        : await mapLimited(data.screens, async (sc) => ({
+            ...sc,
+            lastSeen: (await read('status/' + sc.id + '.json'))?.data.time || null,
+          }));
       return res.json({
         ...data,
         screens,
         ...ctx,
+        ...(summary && screens.length ? { deferredStatus: true } : {}),
         wifiKey: may(ctx, 'screens') && may(ctx, 'media') ? sign('wifi-link.' + studio) : undefined,
         version: state?.etag || 'new',
       });
