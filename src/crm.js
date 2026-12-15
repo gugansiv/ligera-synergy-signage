@@ -115,6 +115,7 @@ export function businessCRM({ api, esc, btn, label, form, dialog, modal, notice 
       '</p><h1>' +
       title +
       '</h1></div>' +
+      (page === 'Dashboard' ? btn('adminPassword', 'Change password') : '') +
       btn('newBusiness', 'Create business') +
       '</div>';
     const recordButton = (s) => btn('crmRecord', 'Manage', s.id);

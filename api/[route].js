@@ -1,5 +1,10 @@
 import { mapLimited, playbackEvents, sendError } from '../lib/operations.js';
-import { prepareBrowserSession, endBrowserSession } from '../lib/browser-session.js';
+import { changeAdministratorPassword } from '../lib/admin-password.js';
+import {
+  prepareBrowserSession,
+  endBrowserSession,
+  clearBrowserCookie,
+} from '../lib/browser-session.js';
 import { limitPublicRequest } from '../lib/rate-limit.js';
 import { publicTicket, support } from '../lib/support.js';
 import { arrangeAdverts, zones } from '../lib/presentation.js';
@@ -50,6 +55,7 @@ const getOnly = ['GET'],
 const methods = {
   session: postOnly,
   'admin-session': postOnly,
+  'admin-password': postOnly,
   register: postOnly,
   health: getOnly,
   'public-support': postOnly,
@@ -89,6 +95,13 @@ export default async function handler(req, res) {
       verify: !['session', 'admin-session', 'register', 'health', 'public-support'].includes(route),
     });
     if (route === 'logout' && method === 'POST') return await endBrowserSession(req, res);
+    if (route === 'admin-password') {
+      if (admin(req) !== 'admin') fail('Platform administrator access required.', 403);
+      await limitPublicRequest(req, res, 'login');
+      const result = await changeAdministratorPassword(req);
+      clearBrowserCookie(res);
+      return res.json(result);
+    }
     if (route === 'hosting') {
       const { hosting } = await import('../lib/hosting.js');
       return res.json(await hosting(req));
@@ -162,6 +175,8 @@ export default async function handler(req, res) {
       return res.json(out);
     }
     const ctx = ['feed', 'played'].includes(route) ? null : await authorize(req);
+    if (ctx?.global && route === 'workspace' && method === 'GET')
+      ctx.adminMfaRequired = Boolean(process.env.SIGNAGE_ADMIN_TOTP_KEY);
     if (ctx?.platformOnly) {
       if (route === 'workspace' && method === 'GET')
         return res.json({ ...empty(), ...ctx, version: 'new' });

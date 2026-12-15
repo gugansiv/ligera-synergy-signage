@@ -349,7 +349,7 @@ function draw() {
           (groups[x] ? '<span class="nav-group">' + esc(groups[x]) + '</span>' : '') + navButton(x)
       )
       .join('') +
-    (state.global ? '' : btn('myProfile', 'My profile'));
+    (state.global ? btn('adminPassword', 'Change password') : btn('myProfile', 'My profile'));
   tabs.scrollTop = tabScroll;
   if (tab === 'Support') {
     stopSupport = supportPage({ panel, state, api, esc, form, label, modal, notice });
@@ -807,7 +807,46 @@ async function editProfile(id) {
     notice('Account updated.');
   });
 }
+function changeAdminPassword() {
+  const input = (name, title, current = false) =>
+    label(
+      title,
+      '<input required type="password" name="' +
+        name +
+        '" maxlength="256" ' +
+        (current
+          ? 'autocomplete="current-password"'
+          : 'minlength="15" autocomplete="new-password"') +
+        '>'
+    );
+  const fields =
+    input('currentPassword', 'Current password', true) +
+    input('newPassword', 'New password (15–256 characters)') +
+    input('confirmPassword', 'Confirm new password') +
+    (state.adminMfaRequired
+      ? label(
+          'Authenticator code',
+          '<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code">'
+        )
+      : '') +
+    '<p>Changing your password signs you out of all Ligera Synergy administrator sessions, including this one. Business accounts and displays stay connected.</p>';
+  form('Change administrator password', fields, 'Change password and sign out', async (fd) => {
+    if (fd.get('newPassword') !== fd.get('confirmPassword')) {
+      $('#editor').elements.confirmPassword.focus();
+      throw Error('The new passwords do not match.');
+    }
+    if (fd.get('currentPassword') === fd.get('newPassword'))
+      throw Error('Choose a different password.');
+    const result = await api('admin-password', Object.fromEntries(fd));
+    if (!result?.changed) throw Error('The password change could not be confirmed.');
+    sessionStorage.setItem('adminPasswordChanged', '1');
+    loggedOut();
+  });
+  $('#editor').method = 'post';
+  $('#editor').elements.currentPassword.focus();
+}
 async function act(action, id, kind) {
+  if (action === 'adminPassword' && state.global) return changeAdminPassword();
   if (action === 'wifi' && state.wifiKey)
     return openLink({ secret: state.wifiKey, signal: (body) => api('kiosk', body) });
   if (action === 'crmPasswords' && state.global) return crm.passwords(id);

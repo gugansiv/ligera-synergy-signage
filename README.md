@@ -124,3 +124,18 @@ The signed Android player includes a bundled offline shell. See
 switching studios, direct Wi-Fi import on a trusted LAN and returning to cloud
 playback. The native import is an optional local override. For business-bound
 transfers use the WebRTC controls described above.
+
+## Changing the Ligera Synergy platform password
+
+Sign in at /admin and select Change password in Platform overview or the sidebar.
+Enter your current password, a different password of 15–256 characters, its
+confirmation and an authenticator code if enabled. The next sign-in requires the
+new password. A change invalidates every existing admin session on this release,
+including API sessions. Team accounts and player keys are unaffected.
+
+The initial verifier comes from SIGNAGE_ADMIN_HASH or the legacy SIGNAGE_PASSWORD.
+After the first change, the private Blob record at
+`security/ligera-synergy-signage/platform-admin.json` takes precedence. Preserve
+this record during migrations. Deleting it or reverting to a release without
+this feature could reinstate the original credential. The separate café site
+does not use this record.

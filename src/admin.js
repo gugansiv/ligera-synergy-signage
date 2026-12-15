@@ -8,6 +8,13 @@ const submit = document.querySelector('#submit');
 const mfa = document.querySelector('#mfa');
 const error = document.querySelector('#error');
 
+if (sessionStorage.getItem('adminPasswordChanged') === '1') {
+  sessionStorage.removeItem('adminPasswordChanged');
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  status.textContent = 'Password changed. Sign in with your new password.';
+  form.before(status);
+}
 function reveal(visible) {
   password.type = visible ? 'text' : 'password';
   show.textContent = visible ? 'Hide' : 'Show';

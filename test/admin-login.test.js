@@ -63,11 +63,12 @@ test('password-only admin sign-in creates a protected cookie and respects config
     },
   };
   await prepareBrowserSession({ headers: { 'x-studio-browser': '1' } }, res);
-  const token = await login({ password });
+  const noOverride = async () => null;
+  const token = await login({ password }, noOverride);
   assert.equal(admin({ headers: { 'x-access-token': token } }), 'admin');
   assert.equal(res.json({ token }).token, 'browser');
   assert.match(cookie, /Secure; HttpOnly; SameSite=Strict/);
-  await assert.rejects(login({ password: 'wrong' }), { status: 401 });
+  await assert.rejects(login({ password: 'wrong' }, noOverride), { status: 401 });
   process.env.SIGNAGE_ADMIN_TOTP_KEY = randomBytes(20).toString('hex');
-  await assert.rejects(login({ password }), { status: 401 });
+  await assert.rejects(login({ password }, noOverride), { status: 401 });
 });

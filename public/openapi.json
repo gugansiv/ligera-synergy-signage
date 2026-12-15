@@ -20,6 +20,76 @@
     }
   },
   "paths": {
+    "/api/admin-password": {
+      "post": {
+        "summary": "Change the platform password and end existing administrator sessions",
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "currentPassword",
+                  "newPassword",
+                  "confirmPassword"
+                ],
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "format": "password",
+                    "maxLength": 256,
+                    "minLength": 1
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "format": "password",
+                    "maxLength": 256,
+                    "minLength": 15
+                  },
+                  "confirmPassword": {
+                    "type": "string",
+                    "format": "password",
+                    "maxLength": 256,
+                    "minLength": 15
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$",
+                    "description": "Required when administrator MFA is enabled"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed. Sign in again."
+          },
+          "400": {
+            "description": "Invalid new password or confirmation"
+          },
+          "401": {
+            "description": "Session expired"
+          },
+          "403": {
+            "description": "Admin access or credential check failed"
+          },
+          "409": {
+            "description": "Password changed concurrently"
+          },
+          "429": {
+            "description": "Too many attempts"
+          }
+        }
+      }
+    },
     "/api/admin-session": {
       "post": {
         "summary": "Sign in as a platform administrator",
