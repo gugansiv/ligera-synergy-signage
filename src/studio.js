@@ -1275,7 +1275,7 @@ $('#register-open').onclick = () =>
   form(
     'Create your business studio',
     businessFields() +
-      '<p>You and your invited team manage this studio. The platform administrator can access all studios.</p>',
+      '<p>You and your invited team manage this studio. Ligera Synergy can access all studios.</p>',
     'Create studio',
     async (fd) => {
       const result = await registerBusiness(fd);

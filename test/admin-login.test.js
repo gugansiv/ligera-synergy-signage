@@ -12,7 +12,7 @@ const page = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf
 test('admin and business forms are separate and the short link resolves', () => {
   const business = page('index.html'),
     platform = page('admin.html');
-  assert.match(business, /href="\/admin"/);
+  assert.doesNotMatch(business, /admin|href="\/docs\.html"/i);
   assert.match(business, /name="username" required/);
   assert.doesNotMatch(business, /name="code"/);
   assert.doesNotMatch(platform, /name="username"|register-open/);
@@ -42,8 +42,9 @@ test('wrong account types and methods are rejected before any password check', a
         return value;
       },
     };
-    await handler({ method, query: { route }, headers: { 'x-studio-browser': '1' }, body }, res);
+    const result = await handler({ method, query: { route }, headers: { 'x-studio-browser': '1' }, body }, res);
     assert.equal(res.code, expected);
+    if (route === 'session') assert.doesNotMatch(JSON.stringify(result ?? {}), /admin/i);
   }
 });
 test('password-only admin sign-in creates a protected cookie and respects configured MFA', async () => {

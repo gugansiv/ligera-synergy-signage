@@ -126,7 +126,7 @@ export default async function handler(req, res) {
         req.headers['x-studio-browser'] === '1' &&
         (typeof b.username !== 'string' || !b.username.trim())
       )
-        fail('Enter your account username or use Administrator sign in.', 400);
+        fail('Enter your account username.', 400);
       await limitPublicRequest(req, res, 'login');
       if (!b.username && b.code && !process.env.SIGNAGE_ADMIN_TOTP_KEY)
         fail('Set up your authenticator on this browser first.', 400);

@@ -6,10 +6,6 @@
   display:flex;align-items:center;
 }
 .entry-links {gap:clamp(18px,3vw,38px)}
-.entry-links .admin-link {
-  background:#1d2a26;color:#dde7dd;border:1px solid #42594c;
-  padding:10px 18px;border-radius:9px;font-weight:700;
-}
 #login {background:none;border:none;display:block;overflow:visible;min-height:0}
 .entry-layout {
   display:grid;grid-template-columns:minmax(0,1.25fr) minmax(335px, .95fr);
@@ -56,7 +52,7 @@
 .entry-tools a+a i {color:#e7cca0}
 .entry-tools b {margin-left:auto;font-size:1.1rem;color:#b7c7be}
 .entry-tools a:hover,.entry-preview:hover,#signin .entry-register:hover {border-color:var(--accent)}
-.entry-footer {justify-content:space-between;gap:18px;flex-wrap:wrap;padding:21px 0 27px;font-size:.84rem}
+.entry-footer {justify-content:center;gap:18px;flex-wrap:wrap;padding:21px 0 27px;font-size:.84rem}
 .entry-footer a,#tour-open {color:var(--muted);text-decoration:none}
 #tour-open {background:none;padding:0;font:inherit}
 .entry-footer a:hover,#tour-open:hover {color:var(--accent)}
@@ -74,12 +70,10 @@
   .entry-title p {font-size:.97rem;line-height:1.55}
   .entry-links a:first-child,.eyebrow {display:none}
   .entry-links {gap:12px}
-  .entry-links .admin-link {padding:8px 11px;font-size:.8rem}
   #signin {padding:22px;gap:14px}
   #signin h2 {font-size:1.6rem}
   #signin p {font-size:.85rem;margin:-6px 0 2px}
   .entry-tools {align-items:stretch;flex-direction:column;gap:10px}
-  .entry-footer {justify-content:flex-start}
 }
 @media(max-width:380px) {
  .entry-header .entry-links {gap:8px;font-size:.78rem}
@@ -146,7 +140,7 @@
 #signin label {font-weight:550}
 #signin h2 {font-size:2.35rem}
 #signin .entry-register {border-color:#486052}
-.entry-tools a,.entry-links .admin-link {font-weight:550}
+.entry-tools a {font-weight:550}
 @media(min-width:1000px) {
  .entry-title h1 {font-size:clamp(4rem,5.65vw,5.7rem)}
 }

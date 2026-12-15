@@ -33,7 +33,6 @@ body>header.entry-header,.admin-access header {
 .ls-mark {display:block;object-fit:contain;mix-blend-mode:screen}
 .ls-name b {color:var(--accent);font-weight:inherit}
 .entry-header a:hover,.admin-access header a:hover {color:var(--accent)}
-.entry-header .admin-link:hover {color:var(--ink);filter:brightness(1.1)}
 h1,h2,.card strong,#panel h1,#studio .sectionhead h2,dialog h2 {
   font-family:system-ui,sans-serif;letter-spacing:-.045em;font-weight:720;line-height:1.12;
 }
@@ -144,7 +143,6 @@ body:not(.api-docs) button:disabled {opacity:.78}
 body.entry,body:has(#login:not([hidden])),body.admin-access {
   background:radial-gradient(ellipse at 80% 0%,#ab925515,transparent 52%),var(--grid)
 }
-.entry-header .admin-link:hover {background:#42594c;color:white}
 body:not(.api-docs) :is(button,.button,input,select,textarea,.entry-tools a,summary) {
   transition:background-color .16s,border-color .16s,box-shadow .16s,filter .16s
 }
