@@ -94,6 +94,14 @@ export default async function handler(req, res) {
       res.setHeader('Allow', methods[route].join(', '));
       fail('Method not allowed.', 405);
     }
+    // A successful preview build does not guarantee its storage integration is connected.
+    if (process.env.VERCEL_ENV === 'preview' && route !== 'health' && route !== 'logout' &&
+        !process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+      return res.status(503).json({
+        code: 'PREVIEW_STORAGE_MISSING',
+        error: 'This preview needs its own private storage connection. Contact the project owner.',
+      });
+    }
     await prepareBrowserSession(req, res, {
       verify: ![
         'session',

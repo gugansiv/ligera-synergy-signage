@@ -142,9 +142,14 @@ async function init() {
     render(trusted ? 'verify' : 'password');
     if (changed) $('hint').textContent = 'Password changed. Sign in again to trust this browser.';
     submit.disabled = false;
-  } catch {
+  } catch (err) {
     render('password');
     $('trust').hidden = true;
+    if (err.status === 503) {
+      submit.disabled = true;
+      error.textContent = err.message;
+      return;
+    }
     error.textContent =
       'Could not check this browser. Refresh to retry or sign in with your password.';
     submit.disabled = false;
