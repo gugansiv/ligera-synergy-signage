@@ -88,7 +88,8 @@ export function customer({
   function pricing() {
     return (
       '<div class="licence-strip"><span>' +
-      Math.min(screens.length, limit) +
+      screens.length -
+      paused +
       ' of ' +
       limit +
       ' screens in use' +
@@ -112,40 +113,16 @@ export function customer({
       (paused
         ? '<p role="status">Playback paused for ' +
           screens
-            .slice(limit)
+            .filter((s) => s.licensed === false)
             .map((s) => esc(s.name))
             .join(', ') +
           '.</p>'
         : '') +
-      '<p>Each extra screen costs £2 per month. Licences apply in registration order. Payments are handled separately.</p>' +
-      (state.global
-        ? '<button id="manage-licence">Manage licences</button>'
-        : '<button data-tab="Support">Request licences through Support</button>') +
+      '<p>Each extra screen costs £2/month. Add it in Screens, pay using the link in Support, then wait for approval or enter the key provided for that screen.</p>' +
+      '<button data-tab="Support">Support tickets</button>' +
       '</section><section class="box"><h3>Monthly estimate</h3><label>Total screens<input id="quantity" type="number" min="1" max="100000" step="1" value="' +
       Math.max(limit, screens.length) +
       '"></label><h2 id="price" aria-live="polite"></h2><button data-tab="Screens">Manage screens</button></section>';
-    if (state.global)
-      panel.querySelector('#manage-licence').onclick = () =>
-        form(
-          'Manage licences',
-          '<p>' +
-            esc(state.business) +
-            ' · First screen included. Enter the total number of extra licences.</p>' +
-            '<label>Additional licences<input type="number" required name="additional" min="0" max="99999" step="1" value="' +
-            additional +
-            '"></label>',
-          'Save licences',
-          async (fd) => {
-            const count = Number(fd.get('additional'));
-            const affected = screens.slice(count + 1, limit);
-            if (
-              affected.length &&
-              !confirm('Pause playback on ' + affected.map((s) => s.name).join(', ') + '?')
-            )
-              return;
-            await save({ action: 'licence', additional: count }, state);
-          }
-        );
     const q = panel.querySelector('#quantity');
     q.oninput = () =>
       (panel.querySelector('#price').textContent =

@@ -8,52 +8,121 @@ const owner = { role: 'owner' };
 const admin = { global: true };
 const add = (data, id) =>
   applyCommand(data, { action: 'screen', name: id, additionalScreens: 50 }, id, owner);
-const grant = (data, additional, ctx = admin) =>
-  applyCommand(data, { action: 'licence', additional }, null, ctx);
-
-test('first screen free per business, including when a client sends a forged allowance', () => {
-  const a = empty(),
-    b = empty();
-  add(a, 'front');
-  assert.throws(() => add(a, 'back'), { status: 402 });
-  grant(a, 1);
-  add(a, 'back');
-  assert.throws(() => add(a, 'third'), { status: 402 });
-  add(b, 'other');
-  assert.throws(() => add(b, 'second'), { status: 402 });
-});
-
-test('only a platform admin can set valid additional licences', () => {
+import { publicScreen, requests, ticketId } from '../lib/licensing.js';
+import { screenTicket, support } from '../lib/support.js';
+import { randomUUID } from 'node:crypto';
+const decide = (a, id, decision, ctx = admin, verified = true) =>
+  applyCommand(a, { action: 'licence', decision, id, paymentVerified: verified }, null, ctx);
+const redeem = (a, id, key, now) =>
+  applyCommand(a, { action: 'activateScreen', id, key }, null, owner, now);
+function example() {
   const a = empty();
-  for (const ctx of [owner, { role: 'manager' }, { global: true, platformOnly: true }])
-    assert.throws(() => grant(a, 1, ctx), { status: 403 });
-  for (const value of [-1, 0.5, '1', true, 100000, null, Infinity]) {
-    assert.throws(() => grant(a, value), { status: 400 });
-    assert.equal(allowance({ ...a, additionalScreens: value }).limit, 1);
+  add(a, 'first');
+  add(a, 'second');
+  add(a, 'third');
+  return a;
+}
+test('one free screen per workspace, no numerical preapprovals or self approval', () => {
+  const a = example();
+  a.additionalScreens = 99;
+  assert.equal(licensed(a, 'first'), true);
+  assert.equal(licensed(example(), 'first'), true);
+  assert.equal(allowance(a).paused, 2);
+  assert.equal(requests(a).length, 2);
+  for (const ctx of [owner, { role: 'manager' }, { global: true, platformOnly: true }]) {
+    for (const action of ['approve', 'issue'])
+      assert.throws(() => decide(a, 'second', action, ctx), { status: 403 });
   }
+  for (const action of ['approve', 'issue'])
+    assert.throws(() => decide(a, 'second', action, admin, false));
+  assert.throws(() => requireLicence(a, 'second'), { status: 402 });
+  assert.throws(() => requireLicence(a, 'missing'), { status: 402 });
+  decide(a, 'third', 'approve');
+  requireLicence(a, 'third');
+  assert.equal(licensed(a, 'second'), false);
+  assert.equal(allowance(a).additional, 1);
+  decide(a, 'third', 'revoke');
+  assert.equal(licensed(a, 'third'), false);
+  assert.throws(() => decide(a, 'third', 'approve'));
+  applyCommand(a, { action: 'requestScreen', id: 'third' }, null, owner);
+  assert.equal(licensed(a, 'third'), false);
+  decide(a, 'third', 'reject');
+  assert.equal(licensed(a, 'third'), false);
 });
-
-test('existing excess screens pause without losing programmes and resume when a slot opens', () => {
-  const a = empty();
-  add(a, 'front');
-  a.screens.push({ id: 'back', rules: [{ playlist: 'dd' }] });
-  const saved = structuredClone(a.screens);
-  assert.equal(allowance(a).paused, 1);
-  assert.equal(licensed(a, 'front'), true);
-  assert.throws(() => requireLicence(a, 'back'), { status: 402 });
-  assert.throws(() => requireLicence(a, 'unknown'), { status: 402 });
-  grant(a, 1);
-  requireLicence(a, 'back');
-  grant(a, 0);
-  assert.deepEqual(a.screens, saved);
-  assert.equal(licensed(a, 'back'), false);
-  applyCommand(a, { action: 'remove', kind: 'screen', id: 'front' }, null, owner);
-  requireLicence(a, 'back');
-  assert.throws(() => add(a, 'next'), { status: 402 });
+test('one-time key is hidden, bound to one screen, replaced, expiring and invalid after use', () => {
+  const a = example();
+  const first = decide(a, 'third', 'issue');
+  const second = decide(a, 'third', 'issue');
+  assert.ok(!JSON.stringify(a).includes(second.key));
+  assert.ok(!JSON.stringify(a.screens.map(publicScreen)).includes('digest'));
+  assert.equal(licensed(a, 'third'), false);
+  assert.throws(() => redeem(a, 'third', first.key));
+  assert.throws(() => redeem(a, 'second', second.key));
+  assert.throws(() => redeem(a, 'third', second.key, second.expires));
+  assert.throws(
+    () =>
+      applyCommand(a, { action: 'activateScreen', id: 'third', key: second.key }, null, {
+        permissions: [],
+      }),
+    { status: 403 }
+  );
+  redeem(a, 'third', second.key);
+  assert.throws(() => redeem(a, 'third', second.key));
+  requireLicence(a, 'third');
+});
+test('legacy excess stays paused after deletion and retains schedule', () => {
+  const a = {
+    ...empty(),
+    additionalScreens: 8,
+    screens: [{ id: 'first' }, { id: 'second', rules: [{ playlist: 'dd' }] }],
+  };
+  assert.equal(licensed(a, 'second'), false);
+  applyCommand(a, { action: 'remove', kind: 'screen', id: 'first' }, null, owner);
+  assert.equal(licensed(a, 'second'), false);
+  assert.deepEqual(a.screens[0].rules, [{ playlist: 'dd' }]);
   const feed = pausedFeed();
   assert.ok(feed.paused && !feed.wifiKey && !feed.broadcast && !feed.items[0].url);
 });
-
+test('payment link is admin-only, HTTPS, scoped to current request, and never a playback grant', async () => {
+  const a = example();
+  const ctx = { ...owner, studio: 'cafe', business: 'Demo', author: 'Owner' };
+  const platform = { ...ctx, global: true, author: 'Platform support' };
+  const sc = a.screens[1];
+  const id = ticketId(sc);
+  let ticket;
+  const store = {
+    head: async () => ({ etag: 'etag' }),
+    put: async (path, body, opt) => {
+      if (ticket && !opt.allowOverwrite) throw Error('exists');
+      ticket = body;
+    },
+    get: async (path) => ({ stream: path.startsWith('support/') ? ticket : JSON.stringify(a) }),
+  };
+  await screenTicket(ctx, sc, store);
+  await screenTicket(ctx, sc, store);
+  const update = {
+    action: 'update',
+    id,
+    requestId: randomUUID(),
+    status: 'In progress',
+    message: 'Pay here',
+    paymentUrl: 'https://pay.example/test',
+  };
+  const send = (cmd, user) => support({ method: 'POST', query: {}, body: cmd }, user, store);
+  await assert.rejects(send(update, ctx), { status: 403 });
+  await assert.rejects(send({ ...update, paymentUrl: 'javascript:alert(1)' }, platform));
+  await assert.rejects(send({ ...update, paymentUrl: 'https://user:pass@pay.example' }, platform));
+  await send(update, platform);
+  assert.equal(JSON.parse(ticket).messages[1].paymentUrl, update.paymentUrl);
+  await send(
+    { action: 'reply', id, requestId: randomUUID(), message: 'paid', paymentVerified: true },
+    ctx
+  );
+  await send({ action: 'update', id, requestId: randomUUID(), status: 'Resolved' }, platform);
+  assert.equal(licensed(a, 'second'), false);
+  decide(a, 'second', 'approve');
+  await assert.rejects(send({ ...update, requestId: randomUUID() }, platform), { status: 409 });
+});
 test('a copied link cannot claim a second browser, revocation allows a replacement', async () => {
   let stored, cookie;
   const res = { setHeader: (_, value) => (cookie = value.split(';')[0]) };

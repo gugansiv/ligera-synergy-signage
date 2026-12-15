@@ -1,5 +1,13 @@
 import { browserId, claim } from '../lib/player-seat.js';
-import { allowance, applyCommand, licensed, pausedFeed, requireLicence } from '../lib/licensing.js';
+import {
+  publicScreen,
+  requests,
+  allowance,
+  applyCommand,
+  licensed,
+  pausedFeed,
+  requireLicence,
+} from '../lib/licensing.js';
 import { readForUpdate, writeSnapshot } from '../lib/workspace-store.js';
 import { eligible, activeBroadcast, localDate } from '../lib/playback.js';
 import { deviceLogin } from '../lib/admin-device.js';
@@ -11,7 +19,7 @@ import {
   clearBrowserCookie,
 } from '../lib/browser-session.js';
 import { limitPublicRequest } from '../lib/rate-limit.js';
-import { publicTicket, support } from '../lib/support.js';
+import { publicTicket, support, screenTicket } from '../lib/support.js';
 import { arrangeAdverts, zones } from '../lib/presentation.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { get, head, issueSignedToken, presignUrl } from '@vercel/blob';
@@ -169,6 +177,7 @@ export default async function handler(req, res) {
         const workspace = (await read(workspacePath(studio.id)))?.data || empty();
         return {
           ...studio,
+          screenRequests: requests(workspace),
           screens: workspace.screens.length,
           assets: workspace.assets.length,
           playlists: workspace.playlists.length,
@@ -239,7 +248,7 @@ export default async function handler(req, res) {
       return res.json({
         ...data,
         licence,
-        screens: screens.map((sc, index) => ({ ...sc, licensed: index < licence.limit })),
+        screens: screens.map(publicScreen),
         ...ctx,
         ...(summary && screens.length ? { deferredStatus: true } : {}),
         wifiKey: may(ctx, 'screens') && may(ctx, 'media') ? sign('wifi-link.' + studio) : undefined,
@@ -258,7 +267,12 @@ export default async function handler(req, res) {
           fail('Invalid screen registration.');
         screenId = (studio === home ? '' : studio + '~') + (b.registrationId || randomUUID());
         const existing = data.screens.find((s) => s.id === screenId);
-        if (existing) return res.json({ saved: true, screen: existing.id });
+        if (existing)
+          return res.json({
+            saved: true,
+            screen: existing.id,
+            pending: !licensed(data, existing.id),
+          });
       }
       if (b.version !== (state?.etag || 'new'))
         fail('Another edit was saved. Refresh and try again.', 409);
@@ -271,7 +285,7 @@ export default async function handler(req, res) {
         if (uploadedMedia.pathname !== b.path || uploadedMedia.contentType !== b.mime)
           fail('File type does not match the upload.');
       }
-      applyCommand(data, b, screenId || randomUUID(), ctx);
+      const result = applyCommand(data, b, screenId || randomUUID(), ctx);
       if (uploadedMedia && studio === home)
         data.assets.find((a) => a.path === b.path).url = uploadedMedia.url;
       try {
@@ -281,7 +295,15 @@ export default async function handler(req, res) {
           fail('Workspace changed. Refresh and retry.', 409);
         throw e;
       }
-      return res.json(screenId ? { saved: true, screen: screenId } : { saved: true });
+      if (result?.pending) {
+        const sc = data.screens.find((s) => s.id === (screenId || b.id));
+        try {
+          result.ticket = (await screenTicket(ctx, sc)).id;
+        } catch {
+          result.ticketPending = true;
+        }
+      }
+      return res.json({ saved: true, ...(screenId ? { screen: screenId } : {}), ...result });
     }
     if (route === 'pair' && method === 'POST') {
       const sc = data.screens.find((x) => x.id === b.id);

@@ -1,4 +1,15 @@
-export function supportPage({ panel, state, api, esc, form, label, modal, notice }) {
+export function supportPage({
+  panel,
+  state,
+  api,
+  esc,
+  form,
+  label,
+  modal,
+  notice,
+  openTicket,
+  goToScreens,
+}) {
   const root = document.createElement('section');
   panel.replaceChildren(root);
   const statuses = ['Open', 'In progress', 'Resolved'];
@@ -182,6 +193,19 @@ export function supportPage({ panel, state, api, esc, form, label, modal, notice
           ' · ' +
           esc(m.status) +
           (m.message ? '<p>' + esc(m.message) + '</p>' : '');
+        if (m.paymentUrl && t.awaitingPayment) {
+          history.querySelectorAll('[data-payment]').forEach((link) => link.remove());
+          const url = new URL(m.paymentUrl);
+          if (url.protocol === 'https:') {
+            const link = document.createElement('a');
+            link.dataset.payment = 'true';
+            link.href = url.href;
+            link.rel = 'noopener noreferrer';
+            link.target = '_blank';
+            link.textContent = 'Pay for this screen on ' + url.hostname + ' ↗';
+            entry.append(link);
+          }
+        }
         history.append(entry);
         last = m.requestId;
       }
@@ -203,6 +227,7 @@ export function supportPage({ panel, state, api, esc, form, label, modal, notice
           scope
         );
         if (!root.isConnected || run !== serial) return;
+        if (t.screenId && t.awaitingPayment !== update.awaitingPayment) return thread(id, studio);
         if (update.id) history.replaceChildren();
         append(update.messages);
         t.status = update.status;
@@ -212,6 +237,47 @@ export function supportPage({ panel, state, api, esc, form, label, modal, notice
         busy = false;
       }
     }, 4000);
+    if (t.screenId)
+      root.append(
+        action(state.global ? 'Review screens' : 'Manage screens', () => goToScreens(studio))
+      );
+    if (state.global && t.awaitingPayment)
+      root.append(
+        action('Send payment link', () => {
+          const requestId = crypto.randomUUID();
+          form(
+            'Send payment link',
+            '<p>' +
+              esc(t.business) +
+              ' · ' +
+              esc(t.subject) +
+              '</p>' +
+              label(
+                'External payment link',
+                '<input name="paymentUrl" type="url" required placeholder="https://" maxlength="2048">'
+              ) +
+              '<p>Check the recipient, amount and destination. This will not activate the screen.</p>',
+            'Send in ticket',
+            async (fd) => {
+              await api(
+                base,
+                {
+                  action: 'update',
+                  status: 'In progress',
+                  requestId,
+                  id,
+                  paymentUrl: fd.get('paymentUrl'),
+                  message:
+                    'Screen licence · £2/month. After paying, reply with your payment reference. Please do not send card details. Your screen will stay paused until we verify payment and authorise it.',
+                },
+                scope
+              );
+              modal.close();
+              if (root.isConnected) await thread(id, studio);
+            }
+          );
+        })
+      );
     const reply = state.global ? 'Update ticket' : 'Reply';
     root.append(
       action(reply, () => {
@@ -259,7 +325,11 @@ export function supportPage({ panel, state, api, esc, form, label, modal, notice
       })
     );
   }
-  queue().catch((e) => {
+  (openTicket ? thread(openTicket.id, openTicket.studio) : queue()).catch((e) => {
+    if (openTicket) {
+      notice(e.message);
+      return queue();
+    }
     if (root.isConnected) {
       const rows = root.querySelector('[data-list]');
       if (rows) rows.textContent = e.message;

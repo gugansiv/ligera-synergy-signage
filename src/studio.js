@@ -226,12 +226,19 @@ const options = (list, v) =>
 const listName = (id) => state.playlists.find((x) => x.id === id)?.name || 'Unassigned';
 const seen = (sc) =>
   sc.licensed === false
-    ? 'Licence required'
+    ? {
+        pending: 'Awaiting payment and approval',
+        issued: 'Key ready',
+        expired: 'Key expired',
+        rejected: 'Request declined',
+        revoked: 'Licence revoked',
+      }[sc.licenceStatus] || 'Licence required'
     : !sc.lastSeen
       ? 'Awaiting player'
       : Date.now() - sc.lastSeen < 360000
         ? 'Online'
         : 'Offline';
+let openTicket;
 let accountList = null;
 const sections = [
   'Overview',
@@ -407,7 +414,23 @@ function draw(dashboard) {
     return;
   }
   if (tab === 'Support') {
-    stopSupport = supportPage({ panel, state, api, esc, form, label, modal, notice });
+    stopSupport = supportPage({
+      panel,
+      state,
+      api,
+      esc,
+      form,
+      label,
+      modal,
+      notice,
+      openTicket,
+      goToScreens: async (studio) => {
+        if (state.global && studio !== state.studio) return act('openStudio', studio);
+        tab = 'Screens';
+        await refresh();
+      },
+    });
+    openTicket = null;
     return;
   }
   if (state.global && tab === 'Hosting & usage') {
@@ -570,58 +593,69 @@ function pairingFields(code, required) {
   );
 }
 function registerScreen(code = '') {
-  if (state.screens.length >= (state.licence?.limit ?? 1))
-    return dialog(
-      'Screen limit reached',
-      '<p>Your first screen is free. Each extra screen needs a £2/month licence.</p>' +
-        '<p>To replace a TV, open its Player link, revoke the old link and pair the new TV.</p>' +
-        (state.global || state.role === 'owner'
-          ? '<p>Open Licences to manage your allowance.</p>'
-          : '<p>Contact your business owner for more screens.</p>')
-    );
+  const extra = !(state.licence?.freeAvailable ?? !state.screens.length);
   const registrationId = crypto.randomUUID();
   let savedId = null;
   const fields =
     label('Screen name', field('name')) +
     label('Location', field('location', 'Café')) +
-    '<p>To connect now, scan the QR code on the TV or enter its code. Leave it blank to pair later.</p>' +
-    pairingFields(code, false);
-  form('Register a screen', fields, 'Register screen', async (fd) => {
-    const tvCode = String(fd.get('code') || '').trim();
-    if (!savedId) {
-      if (tvCode) await api('kiosk', { action: 'check', code: tvCode });
-      const result = await api('workspace', {
-        action: 'screen',
-        registrationId,
-        name: fd.get('name'),
-        location: fd.get('location'),
-        version: state.version,
-      });
-      savedId = result.screen;
-      const editor = $('#editor');
-      editor.elements.name.readOnly = true;
-      editor.elements.location.readOnly = true;
-      editor.querySelector('button:last-child').textContent = 'Finish registration';
-    }
-    if (tvCode) {
-      try {
-        await api('kiosk', { action: 'approve', screen: savedId, code: tvCode });
-      } catch (e) {
-        throw Error(
-          'Screen registered. Pairing still needs approval. ' +
-            e.message +
-            ' Retry with the current TV code or clear it to finish.'
-        );
+    (extra
+      ? '<p>Additional screen · £2/month. This sends a request to platform support. Wait for the payment link in Support. Playback requires verified payment and approval or an activation key.</p>'
+      : '<p>To connect now, scan the QR code on the TV or enter its code. Leave it blank to pair later.</p>' +
+        pairingFields(code, false));
+  form(
+    extra ? 'Request an extra screen' : 'Register a screen',
+    fields,
+    extra ? 'Send request' : 'Register screen',
+    async (fd) => {
+      const tvCode = String(fd.get('code') || '').trim();
+      if (!savedId) {
+        if (tvCode) await api('kiosk', { action: 'check', code: tvCode });
+        const result = await api('workspace', {
+          action: 'screen',
+          registrationId,
+          name: fd.get('name'),
+          location: fd.get('location'),
+          version: state.version,
+        });
+        if (result.pending) {
+          modal.close();
+          await refresh();
+          notice(
+            result.ticket
+              ? 'Request sent. Check Support for your payment link.'
+              : 'Request saved. Open the payment ticket from Screens to retry ticket creation.'
+          );
+          return;
+        }
+        savedId = result.screen;
+        const editor = $('#editor');
+        editor.elements.name.readOnly = true;
+        editor.elements.location.readOnly = true;
+        editor.querySelector('button:last-child').textContent = 'Finish registration';
       }
+      if (tvCode) {
+        try {
+          await api('kiosk', { action: 'approve', screen: savedId, code: tvCode });
+        } catch (e) {
+          throw Error(
+            'Screen registered. Pairing still needs approval. ' +
+              e.message +
+              ' Retry with the current TV code or clear it to finish.'
+          );
+        }
+      }
+      modal.close();
+      await refresh();
+      notice(tvCode ? 'Screen registered and paired.' : 'Screen registered.');
     }
-    modal.close();
-    await refresh();
-    notice(tvCode ? 'Screen registered and paired.' : 'Screen registered.');
-  });
-  releaseCamera = attachCamera($('#editor'), studioOrigin);
+  );
+  if (!extra) releaseCamera = attachCamera($('#editor'), studioOrigin);
 }
 function pairForm(code = '', target = null) {
   if (!state.screens.length) return registerScreen(code);
+  if (!state.screens.some((s) => s.licensed !== false))
+    return notice('Waiting for platform approval.');
   if (target?.licensed === false) return notice('This screen needs an additional licence.');
   const selection = target
     ? '<p>Screen <strong>' + esc(target.name) + '</strong> · ' + esc(target.location || '') + '</p>'
@@ -889,6 +923,111 @@ function changeAdminPassword() {
   $('#editor').elements.currentPassword.focus();
 }
 async function act(action, id, kind) {
+  if (['licence', 'activateScreen', 'requestScreen', 'paymentTicket'].includes(action)) {
+    const original = state;
+    const sc = original.screens.find((s) => s.id === id);
+    if (!sc) return;
+    if (action === 'paymentTicket') {
+      const ticket = await api('support', { action: 'screenTicket', screenId: id });
+      openTicket = { id: ticket.id, studio: original.studio };
+      tab = 'Support';
+      draw();
+      return;
+    }
+    if (action === 'activateScreen')
+      return form(
+        'Activate · ' + sc.name,
+        '<p>Enter the one-time key from Support for this screen.</p>' +
+          label(
+            'Licence key',
+            '<input required name="key" maxlength="64" autocomplete="off" spellcheck="false">'
+          ),
+        'Activate screen',
+        async (fd) => {
+          await save({ action, id, key: fd.get('key') }, original);
+          notice('Screen approved. You can now pair the player.');
+        }
+      );
+    if (action === 'requestScreen')
+      return form(
+        'Request again · ' + sc.name,
+        '<p>Request platform approval for this screen at £2/month.</p>',
+        'Send request',
+        async () => {
+          const result = await api('workspace', { action, id, version: original.version });
+          modal.close();
+          await refresh();
+          notice(
+            result.ticket
+              ? 'Request sent to Support.'
+              : 'Request saved. Open the payment ticket from Screens.'
+          );
+        }
+      );
+    if (!original.global) return;
+    const approved = sc.licenceStatus === 'approved';
+    const choices = approved
+      ? [['revoke', 'Revoke licence and pause playback']]
+      : [
+          ['approve', 'Approve this screen'],
+          ['issue', 'Issue a one-time key'],
+          ['reject', 'Decline request'],
+        ];
+    return form(
+      'Review · ' + sc.name,
+      '<p>' +
+        esc(original.business) +
+        ' · ' +
+        esc(sc.location) +
+        ' · Ref ' +
+        esc(id.slice(-8)) +
+        ' · £2/month</p>' +
+        label(
+          'Decision',
+          '<select name="decision">' +
+            choices
+              .map(([value, title]) => '<option value="' + value + '">' + title + '</option>')
+              .join('') +
+            '</select>'
+        ) +
+        (approved
+          ? ''
+          : '<p>Check the payment account before approving or issuing a key. A replacement key cancels the previous one.</p><label><input type="checkbox" name="verified"> I verified receipt of payment for this screen</label>'),
+      'Confirm decision',
+      async (fd) => {
+        const result = await api('workspace', {
+          action,
+          id,
+          decision: fd.get('decision'),
+          paymentVerified: fd.has('verified'),
+          version: original.version,
+        });
+        if (result.key) {
+          dialog(
+            'Activation key · ' + sc.name,
+            '<p>Share this key in the correct business’s Support ticket. It is shown once and expires in seven days.</p>' +
+              label(
+                'One-time key',
+                '<input readonly id="one-time-key" value="' + esc(result.key) + '">'
+              ) +
+              '<button id="copy-key">Copy key</button>'
+          );
+          $('#copy-key').onclick = async () => {
+            const el = $('#one-time-key');
+            el.select();
+            try {
+              await navigator.clipboard.writeText(el.value);
+              $('#copy-key').textContent = 'Copied';
+            } catch {
+              notice('Key selected. Use Copy.');
+            }
+          };
+        } else modal.close();
+        await refresh();
+        if (!result.key) notice('Screen licence updated.');
+      }
+    );
+  }
   if (action === 'adminPassword' && state.global) return changeAdminPassword();
   if (action === 'wifi' && state.wifiKey)
     return openLink({ secret: state.wifiKey, signal: (body) => api('kiosk', body) });
@@ -1388,7 +1527,7 @@ setInterval(() => {
   if (
     token &&
     !working &&
-    ['Overview', 'Screens', 'Groups'].includes(tab) &&
+    ['Overview', 'Screens', 'Groups', 'Dashboard'].includes(tab) &&
     !modal.open &&
     !document.querySelector('details.more[open]') &&
     document.activeElement?.id !== 'asset-search' &&

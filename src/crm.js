@@ -242,8 +242,29 @@ export function businessCRM({ api, esc, btn, label, form, dialog, modal, notice 
               '</div>'
           )
           .join('') || '<p>Set a next follow-up date in a business record to see it here.</p>';
+      const waiting = active.flatMap((s) =>
+        (s.screenRequests || []).map(
+          (r) =>
+            '<div class="crm-line"><div><b>' +
+            esc(s.name) +
+            ' · ' +
+            esc(r.name) +
+            '</b><p>' +
+            esc(r.location) +
+            ' · ' +
+            (r.licenceStatus === 'issued'
+              ? 'Key issued'
+              : r.licenceStatus === 'expired'
+                ? 'Key expired'
+                : 'Awaiting payment and approval') +
+            '</p></div>' +
+            btn('openStudio', 'Review screens', s.id) +
+            '</div>'
+        )
+      );
       host.innerHTML =
         heading +
+        (waiting.length ? card('Screen requests · ' + waiting.length, waiting.join('')) : '') +
         tiles +
         '<div class="crm-columns">' +
         card('Business portfolio', portfolio, 'Businesses') +

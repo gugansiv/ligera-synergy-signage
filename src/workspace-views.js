@@ -51,19 +51,33 @@ export function workspaceViews({ state, esc, btn, more, seen, listName, currentL
     '">' +
     seen(s) +
     '</span>';
+  function screenActions(s) {
+    const status = s.licenceStatus;
+    const buttons = [];
+    if (s.licensed !== false)
+      buttons.push(btn('code', 'Pair this screen', s.id), btn('pair', 'Player link', s.id));
+    if (['pending', 'issued', 'expired'].includes(status))
+      buttons.push(btn('paymentTicket', 'Payment ticket', s.id));
+    if (status === 'issued') buttons.push(btn('activateScreen', 'Enter licence key', s.id));
+    if (['revoked', 'rejected'].includes(status))
+      buttons.push(btn('requestScreen', 'Request again', s.id));
+    if (state.global && ['approved', 'issued', 'pending', 'expired'].includes(status))
+      buttons.push(
+        btn('licence', status === 'approved' ? 'Manage licence' : 'Review request', s.id)
+      );
+    return buttons.join(' ') + ' ' + btn('program', 'Assign playlist', s.id) + more('screen', s.id);
+  }
   const screenTable = (items) =>
     table(
       ['Screen', 'Playlist', 'Status', 'Actions'],
       items.map((s) => [
         '<b>' + esc(s.name) + '</b><small>' + esc(s.location) + '</small>',
         esc(listName(currentList(s))),
-        badge(s),
-        btn('code', 'Pair this screen', s.id) +
-          ' ' +
-          btn('program', 'Assign playlist', s.id) +
-          ' ' +
-          btn('pair', 'Player link', s.id) +
-          more('screen', s.id),
+        badge(s) +
+          (s.licenceStatus && s.licenceStatus !== 'free'
+            ? '<small>Ref ' + esc(s.id.slice(-8)) + '</small>'
+            : ''),
+        screenActions(s),
       ]),
       'Add a screen to start monitoring playback.'
     );
