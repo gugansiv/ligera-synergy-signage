@@ -1,44 +1,137 @@
 # Ligera Synergy Signage
-An original Vercel application for Ligera Synergy. An administrator uploads public media, sequences playlists, pairs browser screens and publishes London-time daily schedules. The browser player polls for changes every 30 seconds and reports contact at most once per four minutes. Screens become offline after six minutes without contact. Playback requires a network connection to fetch signed media. MP4/WebM playback uses the shorter of the configured duration and the video length. Display playback is muted for kiosk autoplay.
+
+Publish a menu, promotion or announcement to one screen or a group of displays. Schedule changes in London time, check which playlist is due to play and see when each screen last connected.
+
+[Open Studio](https://ligera-synergy-signage.vercel.app/) · [Administrator sign-in](https://ligera-synergy-signage.vercel.app/admin) · [TV player](https://ligera-synergy-signage.vercel.app/tv) · [API reference](https://ligera-synergy-signage.vercel.app/docs.html)
+
+![Orchard Coffee demo studio with three screens online across two locations, six media assets and four playlists](docs/images/overview.png)
 
 ## Visual setup guide
 
-**Signing in?** Use the six digits from your authenticator app. **Connecting a TV?** Use the eight characters on the TV. All codes and QR images below are examples. Use the ones shown on your own devices.
+[Upload media](#upload-media) · [Build a playlist](#build-a-playlist) · [Connect a display](#connect-a-display) · [Schedule playback](#schedule-playback) · [Check the result](#check-the-result) · [Admin access](#set-up-administrator-sign-in) · [Troubleshooting](#troubleshooting)
 
-### Set up administrator sign-in
+Start in [Studio](https://ligera-synergy-signage.vercel.app/) with your business account. If you're a platform administrator, open the business you want to manage first. The example below uses a fictional café called **Orchard Coffee**. Follow along with your own media and use only the codes shown on your devices.
 
-Open [Administrator sign in](https://ligera-synergy-signage.vercel.app/admin) on a private browser. Business owners and team members use [Studio sign-in](https://ligera-synergy-signage.vercel.app/) instead.
+### Upload media
 
-| 1. Trust this browser | 2. Link your authenticator | 3. Sign in next time |
-| --- | --- | --- |
-| ![Password form with the 30-day trust option checked](docs/images/trust.png) | ![Example QR setup with the six-digit verification field](docs/images/enrol.png) | ![Trusted browser showing only the six-digit code field](docs/images/code.png) |
-| Enter your password. Tick **Use a code next time on this browser** and choose **Set up authenticator**. | Scan the QR on your own page with your authenticator app. Within five minutes, enter the new code and select **Verify and sign in**. | In the same browser profile, enter a fresh code and select **Sign in as administrator**. |
+Open **Media → Upload media**, choose a file and select **Upload**. Wait for the file to appear in the library, then use **Preview** to check it. Repeat for the second image.
 
-If your administrator already requires a code, enter it with your password during setup. You can use the existing authenticator entry without scanning a new QR.
+<img src="docs/images/upload.png" width="460" alt="Upload media dialog showing Breakfast board.png selected and the Upload button">
 
-Trust lasts up to **30 days**, including after sign-out. Select **Forget this browser** on the sign-in page to remove trust. Clearing site cookies or changing the administrator password also ends trust. Keep your password available for new devices.
+The file picker shows whether the upload is public or private. Anyone with a public media URL can open it. The limit is 250 MB per file. Supported images include JPEG, PNG, WebP, GIF and AVIF. For video, use MP4 or WebM.
+
+### Build a playlist
+
+1. Open **Playlists → Create playlist** and name it **Breakfast menu**.
+2. Choose **Breakfast board.png**, select **Add to sequence** and set the duration to **12** seconds.
+3. Add **Coffee offer.png** for **8** seconds. Use the up arrow to move an item earlier or × to remove it.
+4. Select **Save playlist**. These two images now make a 20-second loop.
+
+<img src="docs/images/sequence.png" width="460" alt="Breakfast menu playlist with two images set to 12 and 8 seconds, followed by Save playlist">
+
+For the optional breakfast schedule below, create a second playlist called **All day menu** with the content you want to show outside breakfast hours.
 
 ### Connect a display
 
-1. In the business workspace, open **Screens**. Choose **Add screen** if your display is missing. Choose **Assign playlist** beside its name and save a playlist containing media.
+**Register the screen.** Open **Screens → Add screen**. Give it a recognisable name and location, such as **Front counter** and **Main shop**. Leave the TV pairing code blank to pair later, then choose **Register screen**. Skip registration if the screen already exists.
 
-   ![Screens list showing Add screen, Pair this screen and Assign playlist for the Front counter display](docs/images/screens.png)
+<img src="docs/images/register.png" width="440" alt="Register a screen form with the Front counter name, Main shop location and an optional pairing code">
 
-2. Open [the TV player](https://ligera-synergy-signage.vercel.app/tv) on the display. Leave it open while you pair. The code refreshes every ten minutes.
+**Assign content.** Choose **Assign playlist** beside the screen, select a default playlist and click **Publish schedule**. For a single loop, use **Breakfast menu** without a time window.
 
-   ![TV pairing page with an example QR and the sample code DEMO-1234](docs/images/tv.png)
+![Front counter in the Screens list with Pair this screen and Assign playlist controls](docs/images/screens.png)
 
-3. On your phone, scan the TV’s QR with the camera, or choose **Pair display** in Studio and type the TV code. Match the selected screen and the code before choosing **Connect display**. Check that the assigned playlist starts on the TV.
+**On the TV**, open [the TV player](https://ligera-synergy-signage.vercel.app/tv) and leave it open. A new player shows a QR code and an eight-character pairing code that refreshes every ten minutes.
 
-   <img src="docs/images/approve.png" width="460" alt="Pair a display dialog with Front counter selected, a sample TV pairing code and the Connect display button">
+![TV pairing screen showing two ways to connect and the fictional DEMO-1234 pairing code](docs/images/tv.png)
+
+**On your phone or laptop**, scan the TV’s QR code with your camera or choose **Pair display** in Studio and enter the TV code. Confirm that the screen name and code match the intended TV, then choose **Connect display**. Check the TV for playback and select **Full screen**.
+
+<img src="docs/images/approve.png" width="440" alt="Pair a display dialog with Front counter selected and the Connect display button">
+
+### Schedule playback
+
+To show breakfast only on weekday mornings, open **Screens → Assign playlist** for **Front counter**.
+
+1. Set **Default playlist** to **All day menu**.
+2. Choose **Add time window** and select **Breakfast menu**.
+3. Set **Start** to **08:00** and **End** to **11:00**. Tick Monday through Friday. Leave the date fields empty for a repeating weekly schedule.
+4. Select **Publish schedule**. If windows overlap, the first matching one wins. Use **Move earlier** to change priority.
+
+<details>
+<summary>View the full weekday schedule form</summary>
+
+<img src="docs/images/schedule.png" width="440" alt="Schedule form showing the all-day default, breakfast from 08:00 to 11:00, weekdays selected and Publish schedule">
+
+</details>
+
+### Check the result
+
+Open **Campaign planner**, choose a preview time and find **Front counter**. The planner shows the expected playlist. Check the time zone beside the preview field, as schedules use London time.
+
+![Campaign planner preview at 09:00 London time showing Breakfast menu on Front counter](docs/images/planner.png)
+
+| Preview in London time | Expected playlist |
+| --- | --- |
+| Tuesday at 08:00 | Breakfast menu |
+| Tuesday at 11:00 | All day menu |
+| Saturday at 09:00 | All day menu |
+
+For actual playback, check the physical display and open **Reports → Load report**. Reports record playback events such as image loads and video starts. They cannot tell you how long someone watched.
+
+### Set up administrator sign-in
+
+Use the [administrator page](https://ligera-synergy-signage.vercel.app/admin) on a device you control. The **six-digit authenticator code** is for your account. The **eight-character TV code** pairs a display.
+
+<details>
+<summary>1. Trust a private browser for up to 30 days</summary>
+
+Enter your password, tick **Use a code next time on this browser** and choose **Set up authenticator**. If the site already requires an authenticator code, enter it with your password and use the existing authenticator entry.
+
+<img src="docs/images/trust.png" width="370" alt="Administrator sign-in with the 30-day trust option checked">
+
+</details>
+
+<details>
+<summary>2. Link your authenticator if a new QR appears</summary>
+
+Scan the QR on your own administrator page with your authenticator app. Within five minutes, enter the new six-digit code and choose **Verify and sign in**. Keep the QR private.
+
+<img src="docs/images/enrol.png" width="370" alt="Example only of the QR setup and six-digit verification form">
+
+</details>
+
+<details>
+<summary>3. Use a fresh code on your next visit</summary>
+
+Return in the same browser profile. Enter the current code and choose **Sign in as administrator**. Choose **Use password** to return to the password form.
+
+<img src="docs/images/code.png" width="370" alt="Trusted browser sign-in showing the six-digit code field and password fallback">
+
+</details>
+
+Signing out leaves browser trust active. Select **Forget this browser** to remove it. Clearing site cookies or [changing the administrator password](#changing-the-ligera-synergy-platform-password) also ends trust.
+
+### Troubleshooting
+
+| What you see | What to check |
+| --- | --- |
+| No upload or pairing controls | Open the intended business. Ask its owner to check your media or screen permissions. |
+| Awaiting player | Open `/tv` on the display and approve the current code for that screen. |
+| TV code expired | Use the newest code shown on the TV. Keep the player open until approval completes. |
+| The wrong playlist plays | Check the default, time zone, weekdays and rule order in Campaign planner. A window crossing midnight uses its starting day. |
+| The screen shows Offline | Check power and network access. Studio marks a screen offline after six minutes without contact. A saved loop may still be playing. |
+| An admin code fails | Select the entry for this browser and wait for a fresh code. If browser trust expired, choose **Use password** and set up trust again. |
+
+[Android and offline playback](#android-offline-playback-and-wi-fi-transfer) · [Installation](#build-and-operate) · [Release checks](#release-checks) · [Back to top](#ligera-synergy-signage)
 
 ## Operator workflow
-1. Open /admin for platform administrator sign-in. Business owners and team members sign in at / with their account username and password.
-2. In Media, upload JPEG, PNG, WebP, MP4 or WebM (250 MB per file). Uploads go directly to the public media store. Anyone with a media URL can read that file.
-3. In Playlists, add items in order and set each duration in seconds. Use the up arrow or remove button to adjust the sequence. Editing an assigned playlist updates its screens on the next poll.
-4. In Screens, register the device and choose Assign playlist. Add an optional daily override using Europe/London time. Overnight schedules are supported.
-5. Use Player link to pair the device. Open the URL in Chromium on a Raspberry Pi, desktop or compatible signage browser. Use Full screen or launch Chromium in kiosk mode. Revoking the link disconnects previous copies on the next successful poll.
-6. Open /docs.html to experiment with the REST API. POST /api/session returns a four-hour token for the x-access-token header. Device credentials have a separate read-only scope. The app uses its own API and browser player.
+
+Once a playlist is assigned, saving edits updates its online displays on their next poll, normally within 30 seconds. Video playback is muted and ends at the configured duration or the end of the file, whichever comes first.
+
+For a kiosk that needs a direct link, open **Screens → Player link**. Keep that URL private. Revoking it disconnects previous copies on their next successful poll.
+
+For integrations, open [the API reference](https://ligera-synergy-signage.vercel.app/docs.html). A successful `POST /api/session` returns a four-hour token for the `x-access-token` header. Device credentials have a separate read-only scope.
 
 ## Build and operate
 Use Node 22.12+ or 24. Run npm ci, npm test and npm run build. Deploy the source root to Vercel with the Vite framework; /api contains the Node functions and dist is the static output. For local integration run vercel dev with a separately connected private Blob store. Never use the production store for test fixtures. Connect the private workspace store with BLOB_READ_WRITE_TOKEN and the public media store with SIGNAGE_MEDIA_READ_WRITE_TOKEN. Configure SIGNAGE_ADMIN_HASH as a secret containing hex salt (16 random bytes), a colon, and hex scrypt output (32 bytes; N=32768, r=8, p=3; use the hex salt string as the scrypt salt). SIGNAGE_PASSWORD remains available for legacy installations. Set SIGNAGE_SECRET for an independent signing key if desired. Changing the signing key invalidates current sessions and device links. Known store keys are studio/workspace.json, status/<screen-id>.json and media/<uuid>.<extension>. Writes require the current workspace ETag for optimistic concurrency.
@@ -53,10 +146,10 @@ Reports show up to 500 recent main-zone events per screen with CSV export. An ev
 ## Reference coverage
 The Setup tab covers browser pairing and links to vendor hardware downloads. The piSignage data sheet, user guide, layout guide, downloads catalog and GitHub player setup informed this independent implementation. Native image provisioning, USB/offline delivery, hardware power and GPIO, remote OS management, transcoding, licensed services, single sign-on and third-party account integrations require additional integration work. The browser player does not implement the vendor management protocol.
 
-For intermittent connections, open the paired browser player online, reload once, then choose Save offline loop. Keep the browser's site storage enabled. The player caches the current image/video/notice loop on that device and resumes online scheduling when contact returns. Save again after changing the loop. Offline content persists locally until cleared or replaced. A disconnected device receives revocation when it reconnects. Web pages require connectivity and are excluded from offline packages. Local browser quota and media CORS permissions apply.
+For intermittent connections, open the paired browser player online, reload once, then choose **Save for offline use**. Keep the browser's site storage enabled. The player caches the current image/video/notice loop on that device and resumes online scheduling when contact returns. Save again after changing the loop. Offline content persists locally until cleared or replaced. A disconnected device receives revocation when it reconnects. Web pages require connectivity and are excluded from offline packages. Local browser quota and media CORS permissions apply.
 
 ## Pair from a TV code or a phone
-Set the kiosk start address to the studio’s /tv page. On a new browser the player displays an eight-character code and a QR code. Scan it with a phone, sign into Studio, select the intended screen, and approve. Alternatively use Screens → Pair this screen on a laptop. Register a screen in Studio first if needed. Codes refresh after ten minutes. Approval requires an administrator session and redemption requires a separate secret held by that kiosk. The browser saves its device pairing across restarts in the same browser profile. The original private player link remains available in Screens.
+Set the kiosk start address to the studio’s /tv page. On a new browser the player displays an eight-character code and a QR code. Scan it with a phone, sign into Studio, select the intended screen, and approve. Alternatively use Screens → Pair this screen on a laptop. Register a screen in Studio first if needed. Codes refresh after ten minutes. Approval requires screen management access and redemption requires a separate secret held by that kiosk. The browser saves its device pairing across restarts in the same browser profile. The original private player link remains available in Screens.
 
 ### RSA-2048 credential signing
 
@@ -102,7 +195,7 @@ business creation against the configured private and public stores.
 
 ## Source snapshot
 
-This export uses the 6 December 2026 sidebar update, which includes the security hardening changes. It includes the compiled Android launcher in `public/Signage.apk`. The Android launcher source and build instructions are in `signage-android/`.
+The [Android launcher](public/Signage.apk) is included in the repository. See the [Android source and build instructions](signage-android/README.md) for installation and upgrades.
 
 The historical Vercel team usage figures are omitted. The hosting screen shows an empty state until a deployment supplies a snapshot in `lib/hosting-usage.json`. Store production secrets in the deployment environment. Keep existing signing keys when migrating an installation.
 
