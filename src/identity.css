@@ -4,7 +4,7 @@
   --night:#040718;
   --panel:#10182b;
   --ink:#f6f9ff;
-  --muted:#abb9d0;
+  --muted:#c0cce0;
   --line:#25324c;
   --mint:#6ae5af;
   --orange:#ff9b50;
@@ -45,7 +45,7 @@ body:not(.api-docs) :is(input,select,textarea):not([type=checkbox],[type=radio],
   border:1px solid #35425f;color:var(--ink);background:#070e20;border-radius:9px;
   min-width:0;max-width:100%;font-weight:450;
 }
-input::placeholder,textarea::placeholder {color:#8f9db6}
+input::placeholder,textarea::placeholder {color:#aebdd5}
 body:not(.api-docs) :is(input,textarea,select):focus-visible {
   border-color:var(--mint);outline:2px solid #50e6b04f;outline-offset:1px;
 }
@@ -122,3 +122,21 @@ dialog a,#restore-session a {color:var(--mint)}
  .api-docs .swagger-ui .wrapper {padding-inline:10px}
 }
 .api-docs .swagger-ui .opblock .authorization__btn svg,.api-docs .swagger-ui .expand-operation svg,.api-docs .swagger-ui .opblock-control-arrow svg {fill:#dce8ff}
+
+/* Keep the native picker and browser autofill aligned with the dark form. */
+body:not(.api-docs) select option {background:#10182b;color:#f6f9ff}
+body:not(.api-docs) input:-webkit-autofill {
+  -webkit-text-fill-color:#f6f9ff;
+  box-shadow:0 0 0 1000px #10182b inset;
+  caret-color:white;
+}
+body:not(.api-docs) :is(input,textarea,select):disabled {color:#becbe2;opacity:1}
+body:not(.api-docs) button:disabled {opacity:.78}
+.api-docs .swagger-ui .info .title small {background:#3e516e}
+.api-docs .swagger-ui .info .title small.version-stamp {background:#096344}
+.api-docs .swagger-ui .info .title small pre {color:white}
+@supports not ((background-clip:text) or (-webkit-background-clip:text)) {
+  .entry-title h1 span,#panel h1,#studio .crm-banner h1,.help-heading h1,.admin-access h1 {
+    background:none;-webkit-text-fill-color:currentColor;
+  }
+}

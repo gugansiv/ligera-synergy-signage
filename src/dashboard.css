@@ -46,7 +46,7 @@ body:has(#studio:not([hidden])) main{max-width:none;padding:0}
 .display-actions button{font-size:13px;padding:8px 12px}
 #studio button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 @media(max-width:800px){#studio{display:block}#studio nav{padding:13px 18px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}#menu{display:block;background:transparent;border-color:#6d6e95;color:white}#studio #tabs,#studio #logout{display:none}#studio.menu-open #tabs{display:grid;grid-template-columns:1fr 1fr;grid-column:1/-1}#studio.menu-open #logout{display:block}.studio-brand{padding:0}#panel{padding:24px 16px}.metrics{gap:7px;margin:22px 0 30px}.metrics button{padding:12px 10px;display:flex;align-items:flex-start;flex-direction:column;gap:5px}.metric-icon{width:30px;height:30px;border-radius:8px}.metric-label{font-size:12px}.metrics strong{font-size:32px}.display-card{padding:16px}.overview-head{flex-wrap:wrap}.asset{flex-wrap:wrap}}
-#studio nav{background:var(--panel);border-right:1px solid var(--line);color:#202440;gap:20px}
+#studio nav{background:var(--panel);border-right:1px solid var(--line);color:var(--ink);gap:20px}
 .studio-brand small,#studio #tabs button,#studio #logout{color:var(--muted)}
 #studio #tabs button.active{background:#183049;color:#91e6ef}
 #studio #tabs button:hover:not(.active),#studio #logout:hover{background:#183049}
@@ -179,7 +179,7 @@ body:has(#studio:not([hidden])) main{max-width:none;padding:0}
 #panel h1 {font-size:clamp(32px,3.35vw,48px)}
 #studio .sectionhead h2 {font-size:clamp(1.35rem,2.1vw,2rem)}
 .overview-head p,.crm-banner p {color:var(--muted)}
-#panel .metrics button,.display-card,.insights section,.asset-grid article,.crm-panel,.crm-kpis article,.box,.card {
+#panel .metrics button,.display-card,.insights section,.asset-grid article,.crm-panel,.crm-kpis article,#panel .box,#panel .card {
   background:var(--glass);border-color:var(--line);box-shadow:0 8px 24px #01071824
 }
 .metrics {margin:24px 0}
@@ -237,3 +237,11 @@ body:has(#studio:not([hidden])) main{max-width:none;padding:0}
  #panel .metric-label {font-size:.76rem}
  #studio #tabs button {min-width:0;overflow-wrap:anywhere}
 }
+
+#panel .box a {color:#83dfed;text-underline-offset:3px}
+#panel .box a.button {color:#061726}
+#panel .card h3,#panel .box h3 {color:var(--ink);line-height:1.35}
+#panel .card > p {font-size:.92rem}
+#panel .card > button {padding:9px 12px;margin:4px 2px 4px 0;font-size:.88rem}
+#panel .card > button:not(:first-of-type) {color:#bde9ff;background:#1a324b}
+#panel .box :is(input,textarea,select) {min-width:0}
