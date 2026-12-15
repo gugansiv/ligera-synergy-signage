@@ -768,7 +768,7 @@
             "description": "Updated four-hour token"
           }
         },
-        "description": "Send the current version, username and optional displayName, business (founder only), password and currentPassword. Changing sign-in details requires currentPassword."
+        "description": "Send the current version, username and optional displayName, business (founder only), password and currentPassword. Changing sign-in details through a profile edit requires currentPassword. Signed-in customers can separately send action changeOwnPassword with the verified browser session cookie, X-Studio-Browser header set to 1, version, unchanged username, newPassword and confirmPassword. This rotates the current session and invalidates other logins."
       }
     },
     "/api/crm-dashboard": {

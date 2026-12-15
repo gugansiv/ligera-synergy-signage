@@ -408,7 +408,9 @@ function draw(dashboard) {
           (groups[x] ? '<span class="nav-group">' + esc(groups[x]) + '</span>' : '') + navButton(x)
       )
       .join('') +
-    (state.global ? btn('adminPassword', 'Change password') : btn('myProfile', 'My profile'));
+    (state.global
+      ? btn('adminPassword', 'Change password')
+      : btn('myProfile', 'My profile') + btn('customerPassword', 'Change password'));
   tabs.scrollTop = tabScroll;
   if (liveView(tab) && state.deferredStatus) {
     panel.innerHTML = '<p role="status">Checking display connections…</p>';
@@ -873,14 +875,12 @@ async function editProfile(id) {
     ) +
     (user.business ? label('Business name', field('business', user.business)) : '') +
     (self
-      ? label(
-          'New password (optional)',
-          '<input type="password" name="password" minlength="12" maxlength="256" autocomplete="new-password">'
-        ) +
+      ? '<div id="rename-check" hidden>' +
         label(
-          'Current password (required to change sign-in details)',
-          '<input type="password" name="currentPassword" maxlength="256" autocomplete="current-password">'
-        )
+          'Current password to change username',
+          '<input type="password" name="currentPassword" maxlength="256" autocomplete="current-password" disabled>'
+        ) +
+        '</div><button type="button" id="profile-password" class="quiet">Change password</button>'
       : '');
   form(self ? 'My profile' : 'Edit account', fields, 'Save changes', async (fd) => {
     const data = Object.fromEntries(fd);
@@ -893,6 +893,62 @@ async function editProfile(id) {
     await refresh();
     notice('Account updated.');
   });
+  if (self) {
+    const editor = $('#editor');
+    editor.elements.username.oninput = () => {
+      const unchanged = editor.elements.username.value.trim().toLowerCase() === user.username;
+      $('#rename-check').hidden = unchanged;
+      editor.elements.currentPassword.disabled = unchanged;
+      editor.elements.currentPassword.required = !unchanged;
+    };
+    $('#profile-password').onclick = () => {
+      if (
+        !working &&
+        (Array.from(editor.elements).every(
+          (el) => el.tagName !== 'INPUT' || el.value === el.defaultValue
+        ) ||
+          confirm('Discard unsaved profile edits and change your password?'))
+      )
+        customerPassword(user);
+    };
+  }
+}
+function customerPassword(user) {
+  const field = (name, title) =>
+    label(
+      title,
+      '<input required type="password" name="' +
+        name +
+        '" minlength="12" maxlength="256" autocomplete="new-password">'
+    );
+  form(
+    'Change password',
+    '<p>Signed in as <strong>' +
+      esc(user.username) +
+      '</strong>. Use 12–256 characters. Other sessions will be signed out.</p>' +
+      '<input type="text" hidden readonly autocomplete="username" value="' +
+      esc(user.username) +
+      '">' +
+      field('newPassword', 'New password') +
+      field('confirmPassword', 'Confirm new password'),
+    'Save new password',
+    async (fd) => {
+      if (fd.get('newPassword') !== fd.get('confirmPassword'))
+        throw Error('The new passwords do not match.');
+      const result = await api('profile', {
+        action: 'changeOwnPassword',
+        username: user.username,
+        version: user.version,
+        newPassword: fd.get('newPassword'),
+        confirmPassword: fd.get('confirmPassword'),
+      });
+      token = result.token;
+      sessionStorage.setItem('studioSession', token);
+      modal.close();
+      notice('Password changed. You are still signed in here.');
+    }
+  );
+  $('#editor').elements.newPassword.focus();
 }
 function changeAdminPassword() {
   const input = (name, title, current = false) =>
@@ -1038,6 +1094,7 @@ async function act(action, id, kind) {
       }
     );
   }
+  if (action === 'customerPassword' && !state.global) return customerPassword(await api('profile'));
   if (action === 'adminPassword' && state.global) return changeAdminPassword();
   if (action === 'wifi' && state.wifiKey)
     return openLink({ secret: state.wifiKey, signal: (body) => api('kiosk', body) });
