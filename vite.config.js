@@ -16,7 +16,7 @@ export default defineConfig({
           (x) => x.type === 'chunk' && x.isEntry && x.name === 'player'
         );
         if (!entry) throw Error('Missing player entry');
-        const files = new Set(['player.html']);
+        const files = new Set(['player.html', 'serenity.css', 'quiet-lake.svg', 'player.webmanifest']);
         function include(file) {
           if (files.has(file)) return;
           files.add(file);

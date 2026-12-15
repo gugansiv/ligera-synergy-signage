@@ -1,34 +1,45 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/player.webmanifest"><meta name="theme-color" content="#040718"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/player-192.png"><meta name="referrer" content="no-referrer"><title>Display player · Ligera Synergy Signage Studio</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101321;color:white;overflow:hidden;font:clamp(18px,3vw,40px) system-ui}#stage{position:absolute;top:50%;left:50%;width:100vw;height:100vh;width:100dvw;height:100dvh;display:flex;flex-direction:column;background:#101321;overflow:hidden}#stage.sideways{width:100vh;height:100vw;width:100dvh;height:100dvw}#zones{display:grid;flex:1;min-height:0}.zone{overflow:hidden;position:relative;min-height:0;min-width:0;display:grid;place-items:center;text-align:center}.zone iframe,.zone img,.zone video{border:0;width:100%;height:100%;position:absolute;inset:0}.notice{margin:0;padding:4%;white-space:pre-wrap;overflow-wrap:anywhere}.zone:has(.notice){background:#25294b}#logo{position:absolute;top:2%;left:2%;max-width:16%;max-height:12%;object-fit:contain}#clock{position:absolute;right:2%;top:2%;font:600 .7em system-ui;background:#101321cf;padding:.3em .6em;border-radius:.4em}#ticker{overflow:hidden;background:#ffe8d5;color:#202440;font-weight:bold}#ticker span{display:inline-block;padding-left:100%;white-space:nowrap;animation:roll 22s linear infinite}@keyframes roll{to{transform:translateX(-100%)}}
+<!doctype html><html lang="en"><head><link rel="stylesheet" href="/serenity.css"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/player.webmanifest"><meta name="theme-color" content="#0e1514"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/player-192.png"><meta name="referrer" content="no-referrer"><title>Display player · Ligera Synergy Signage Studio</title><style>
+*{box-sizing:border-box}body{margin:0;background:var(--night);color:white;overflow:hidden;font:clamp(18px,3vw,40px) system-ui}#stage{position:absolute;top:50%;left:50%;width:100vw;height:100vh;width:100dvw;height:100dvh;display:flex;flex-direction:column;background:var(--night);overflow:hidden}#stage.sideways{width:100vh;height:100vw;width:100dvh;height:100dvw}#zones{display:grid;flex:1;min-height:0}.zone{overflow:hidden;position:relative;min-height:0;min-width:0;display:grid;place-items:center;text-align:center}.zone iframe,.zone img,.zone video{border:0;width:100%;height:100%;position:absolute;inset:0}.notice{margin:0;padding:4%;white-space:pre-wrap;overflow-wrap:anywhere}.zone:has(.notice){background:var(--panel)}#logo{position:absolute;top:2%;left:2%;max-width:16%;max-height:12%;object-fit:contain}#clock{position:absolute;right:2%;top:2%;font:600 .7em system-ui;background:#0e1514cf;padding:.3em .6em;border-radius:.4em}#ticker{overflow:hidden;background:#eddaaf;color:#102019;font-weight:bold}#ticker span{display:inline-block;padding-left:100%;white-space:nowrap;animation:roll 22s linear infinite}@keyframes roll{to{transform:translateX(-100%)}}
 [hidden]{display:none!important}
-button,a{font:600 15px/1.3 system-ui}button{border:1px solid #5b5c7d;background:#25294b;color:white;border-radius:10px;padding:10px 15px;min-height:44px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #ffc593;outline-offset:3px}
+button,a{font:600 15px/1.3 system-ui}button{border:1px solid var(--edge);background:var(--panel);color:white;border-radius:10px;padding:10px 15px;min-height:44px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #tools{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;left:12px;z-index:2;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;pointer-events:none}
-#tools>*{pointer-events:auto}#feedback:empty{display:none}#feedback{font:15px/1.4 system-ui;background:#25294b;border:1px solid #6e6f96;border-radius:9px;padding:9px 12px;max-width:min(440px,100%)}
+#tools>*{pointer-events:auto}#feedback:empty{display:none}#feedback{font:15px/1.4 system-ui;background:var(--panel);border:1px solid var(--edge);border-radius:9px;padding:9px 12px;max-width:min(440px,100%)}
 body.playing:not(.show-tools) #tools:not(:has(:focus-visible)){opacity:0}body.playing:not(.show-tools) #tools:not(:has(:focus-visible))>*{pointer-events:none}
-#stage:has(.pairing){background:radial-gradient(ellipse at 90% 10%,#41467c 0,transparent 52%),#040718}
 main:has(.pairing){display:block;overflow:auto}
-.pairing{width:min(1080px,100%);min-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;padding:clamp(22px,5vw,72px);padding-bottom:76px;text-align:left;color:#f7f5ff;font:16px/1.45 system-ui}
-.player-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}.player-brand i{display:grid;place-items:center;width:34px;height:34px;background:#ffc593;color:#202440;font:15px system-ui;border-radius:10px}
+.pairing{width:min(1080px,100%);min-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;padding:clamp(22px,5vw,72px);padding-bottom:76px;text-align:left;color:var(--ink);font:16px/1.45 system-ui}
+.player-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}.player-brand i{display:grid;place-items:center;width:34px;height:34px;background:var(--gold);color:#102019;font:15px system-ui;border-radius:10px}
 .pair-head{margin:clamp(22px,4vh,52px) 0 20px}.pair-head h1{font-size:clamp(34px,5vw,74px);line-height:1.06;letter-spacing:-.055em;margin:0}
-.pair-head p,.pair-card p{color:#d1d3e5;margin:8px 0}.pair-grid{display:grid;grid-template-columns:.93fr 1.07fr;gap:16px}
-.pair-card{padding:clamp(16px,2.5vw,34px);background:#25294b;border:1px solid #494a64;border-radius:18px;min-width:0}.pair-card h2{font-size:clamp(19px,2vw,28px);margin:0;letter-spacing:-.03em}.pair-card canvas{display:block;margin-top:16px;background:white;border-radius:8px;width:min(100%,clamp(142px,20vh,230px))!important;height:auto!important}
-#tv-code{display:block;font:700 clamp(28px,4.6vw,68px)/1.25 ui-monospace,monospace;letter-spacing:.025em;color:#ffc593;margin:16px 0}.pair-card a{color:#ffc593;text-underline-offset:4px}
-.player-shortcut{margin:14px 0 0;color:#d1d3e5;font-size:14px}.player-shortcut a{color:#ffc593}#tv-status{margin:16px 0 0;color:#d1d3e5;font-size:14px}
+.pair-head p,.pair-card p{color:var(--muted);margin:8px 0}.pair-grid{display:grid;grid-template-columns:.93fr 1.07fr;gap:16px}
+.pair-card{padding:clamp(16px,2.5vw,34px);background:var(--panel);border:1px solid var(--edge);border-radius:18px;min-width:0}.pair-card h2{font-size:clamp(19px,2vw,28px);margin:0;letter-spacing:-.03em}.pair-card canvas{display:block;margin-top:16px;background:white;border-radius:8px;width:min(100%,clamp(142px,20vh,230px))!important;height:auto!important}
+#tv-code{display:block;font:700 clamp(28px,4.6vw,68px)/1.25 ui-monospace,monospace;letter-spacing:.025em;color:var(--gold);margin:16px 0}.pair-card a{color:var(--gold);text-underline-offset:4px}
+.player-shortcut{margin:14px 0 0;color:var(--muted);font-size:14px}.player-shortcut a{color:var(--gold)}#tv-status{margin:16px 0 0;color:var(--muted);font-size:14px}
 @media(max-width:620px){.pair-grid{grid-template-columns:1fr}.pairing{justify-content:flex-start}.pair-card{padding:16px}.pair-card canvas{width:150px!important}.pair-head{margin:20px 0 14px}}
-#stage:has(.pairing){background:#131417}
-.pair-card{background:#242528;border-color:#535459}
-.player-brand i{background:#ff873e;color:#151619}
-#tv-code,.pair-card a,.player-shortcut a{color:#ffae7d}
-
-/* Keep presentation content independent from the setup palette. */
-#stage:has(.pairing){background:radial-gradient(ellipse at 66% 44%,#14243c99,transparent 62%),linear-gradient(#ffffff08 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#ffffff08 1px,transparent 1px) 0 0/48px 48px,#040718}
-.player-brand{letter-spacing:-.03em}
-.player-brand i{background:#ff8735;color:#080e20}
-.pair-head h1{color:#73e6bd;letter-spacing:-.045em}
-.pair-card{background:linear-gradient(140deg,#161f34,#0b1123);border-color:#2a364f;border-top:2px solid #56dbab}
-.pair-card+.pair-card{border-top-color:#ff8735}
-#tv-code{color:#ffad6a}
-.pair-card a,.player-shortcut a{color:#77eac1}
-#tools button,#feedback:not(:empty){background:#111a30;color:#dce7ff;border:1px solid #394862}
-#tools #full{background:#66e0b2;color:#041626;border-color:transparent}
+#tools button,#feedback:not(:empty){background:var(--panel);color:var(--ink);border:1px solid var(--edge)}
+#tools #full{background:var(--action);color:var(--on-action);border-color:transparent}
+#tools button:hover{border-color:var(--gold)}
+.pair-head h1{font-family:var(--serif);font-weight:400;letter-spacing:-.025em}
+.player-brand i{background:var(--action)}
+.pair-card{background:var(--glass);border-color:var(--edge)}
+.pair-card a,.player-shortcut a{color:var(--accent)}
+@media(min-width:621px) and (max-height:800px){
+ .pairing{padding-top:16px;padding-bottom:68px}
+ .pair-head{margin:14px 0 8px}
+ .pair-head h1{font-size:clamp(32px,6vh,50px)}
+ .pair-card{padding:16px 20px}
+ .player-shortcut,#tv-status{margin-top:8px}
+}
+/* Reserve the actual control height, even when buttons wrap on small screens. */
+body:has(.pairing){display:grid;grid-template-rows:minmax(0,1fr) auto;height:100vh;height:100dvh;background:var(--landscape)}
+#stage:has(.pairing){position:static;width:100%;height:100%;transform:none!important;background:none}
+body:has(.pairing) #tools{position:static;padding:8px 14px max(12px,env(safe-area-inset-bottom));background:var(--night);border-top:1px solid var(--line)}
+#stage .pairing{padding-bottom:18px}
+.player-brand i{font-size:0;flex:none}
+.player-brand i::before{content:"";border-block:7px solid transparent;border-left:11px solid var(--on-action);margin-left:3px}
+@media(max-width:620px){
+ .pairing{padding:16px}
+ .player-brand{font-size:16px}
+ .pair-head h1{font-size:32px}
+ .pair-card canvas{width:136px!important}
+ #tv-code{margin:10px 0}
+}
 </style><link rel="icon" href="/ligera-mark.jpg"></head><body><div id="stage" style="transform:translate(-50%,-50%)"><div id="zones"><main class="zone">Connecting to the studio…</main></div><div id="ticker" hidden><span></span></div><img id="logo" alt="" hidden><time id="clock" hidden></time></div><div id="tools" role="group" aria-label="Player controls"><span id="feedback" role="status"></span><button id="install" hidden>Install player</button><button hidden id="wifi">Wi-Fi transfer</button><button hidden id="resume">Resume studio</button><button id="offline" hidden>Save for offline use</button><button id="full">Full screen</button></div><script type="module" src="/src/player.js"></script></body></html>

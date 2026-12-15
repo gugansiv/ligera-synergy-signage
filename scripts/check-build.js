@@ -17,7 +17,14 @@ const files = runInNewContext(worker + '\nfiles', {
   },
 });
 assert.match(worker, /studio-shell-[a-f0-9]{64}/);
-assert.ok(files.includes('/player.html'));
+for (const asset of ['/player.html', '/quiet-lake.svg', '/serenity.css', '/player.webmanifest'])
+  assert.ok(files.includes(asset), 'Offline shell missing ' + asset);
+const theme = JSON.parse(read('player.webmanifest')).theme_color;
+for (const page of ['index', 'admin', 'player', 'docs', 'support', '404']) {
+  const html = read(page + '.html');
+  assert.ok(html.includes('href="/serenity.css"'), page + ' missing shared theme');
+  assert.ok(html.includes('name="theme-color" content="' + theme + '"'), page + ' theme mismatch');
+}
 for (const path of files) read(path);
 for (const type of ['fetch', 'install', 'activate']) assert.equal(typeof events[type], 'function');
 for (const page of ['index', 'admin', 'player', 'docs', 'support']) {

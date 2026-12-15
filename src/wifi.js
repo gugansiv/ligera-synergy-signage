@@ -13,11 +13,11 @@ export function openLink({ screen, secret, signal, onSave }) {
   active = box;
   box.className = 'wifi-panel';
   box.innerHTML = `<style>
- .wifi-panel{background:#152330;color:#f5fafb;padding:24px;border:1px solid #537187;border-radius:18px;width:min(480px,85vw);max-height:85dvh;overflow:auto;box-sizing:border-box;font:16px/1.45 system-ui;text-align:left}
- .wifi-panel::backdrop{background:#061221b8}.wifi-panel h2{color:white;font-size:23px;margin:0 0 10px}.wifi-panel p{color:#c5d6df;margin:10px 0}.wifi-panel button{background:#285069;color:white;border:1px solid #547285;border-radius:9px;padding:10px 14px;cursor:pointer;margin:5px 5px 5px 0;font:600 15px system-ui}
- .wifi-panel button:focus-visible{outline:3px solid #ffc472}.wifi-panel button.primary{background:#80edc1;color:#112836}.wifi-panel label{display:block;color:white;margin-top:10px}
- .wifi-panel input,.wifi-panel textarea{display:block;width:100%;box-sizing:border-box;color:white;background:#0e1924;border:1px solid #64849a;border-radius:8px;padding:9px;font:16px system-ui}
- .wifi-panel output{display:block;color:#80edc1;font:bold 32px monospace;letter-spacing:3px}.wifi-panel [role=status]{color:#ffda92;overflow-wrap:anywhere}.wifi-panel [hidden]{display:none!important}
+ .wifi-panel{background:var(--glass);color:var(--ink);padding:24px;border:1px solid var(--edge);border-radius:18px;width:min(480px,94vw);max-height:85dvh;overflow:auto;box-sizing:border-box;font:16px/1.45 system-ui;text-align:left}
+ .wifi-panel::backdrop{background:var(--scrim)}.wifi-panel h2{color:var(--ink);font:400 1.85rem/1.15 var(--serif);margin:0 0 10px}.wifi-panel p{color:var(--muted);margin:10px 0}.wifi-panel button{background:var(--raised);color:white;border:1px solid var(--edge);border-radius:9px;padding:10px 14px;cursor:pointer;margin:5px 5px 5px 0;font:600 15px system-ui}
+ .wifi-panel button:focus-visible{outline:3px solid var(--focus)}.wifi-panel button.primary{background:var(--gold);color:var(--on-action)}.wifi-panel label{display:block;color:white;margin-top:10px}
+ .wifi-panel input,.wifi-panel textarea{display:block;width:100%;box-sizing:border-box;color:white;background:var(--night);border:1px solid var(--edge);border-radius:8px;padding:9px;font:16px system-ui}
+ .wifi-panel output{display:block;color:var(--gold);font:bold 32px monospace;letter-spacing:3px}.wifi-panel [role=status]{color:var(--gold);overflow-wrap:anywhere}.wifi-panel [hidden]{display:none!important}
  </style>
  <h2>Wi-Fi transfer</h2><p>Use the same local network. Keep both windows open until the display confirms the save.</p>
  <div data-step></div><p role="status"></p><button data-close>Close</button>`;

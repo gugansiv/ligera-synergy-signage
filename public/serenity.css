@@ -1,0 +1,31 @@
+/* Shared by the studio, public pages and offline display player. */
+:root {
+  color-scheme:dark;
+  --night:#0e1514;
+  --panel:#17221f;
+  --ink:#f7f4e9;
+  --muted:#b7c7be;
+  --line:#31443b;
+  --mint:#8ed7b3;
+  --orange:#e8c38c;
+  --accent:#a6cfb9;
+  --action:linear-gradient(110deg,#eddaaf,#dfbe86);
+  --focus:#e7cca0;
+  --paper:var(--night);
+  --spectrum:linear-gradient(106deg,#eddaaf,#e7cca0 64%,#dfbe86);
+  --glass:linear-gradient(120deg,#1d2a26,#17221f);
+  --grid:radial-gradient(ellipse at 18% 16%,#3b594466,transparent 55%),var(--night);
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --gold:#e7cca0;
+  --vista:linear-gradient(90deg,#172823 17%,#172823ca 34%,#16272022 54%,#172823 73%),
+    url('/quiet-lake.svg') 42% 32% / 54% auto no-repeat,#172823;
+  --raised:#263730;
+  --edge:#42594c;
+  --on-action:#281f13;
+  --scrim:#050c09cf;
+  --landscape:linear-gradient(90deg,#0b1714ed,#0d1714cd 55%,#0d17149c),url('/quiet-lake.svg') center / cover no-repeat,var(--night);
+}
+input[type=file]::file-selector-button {
+  background:var(--raised);color:var(--ink);border:1px solid var(--edge);
+  padding:7px 10px;border-radius:7px;margin-right:9px;font:inherit;cursor:pointer
+}
