@@ -1,0 +1,1 @@
+# ligera-synergy-signage
