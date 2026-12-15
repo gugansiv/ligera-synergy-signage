@@ -1,28 +1,29 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101114"><meta name="description" content="Run advertising campaigns on screens across your business. Schedule video and image playlists and manage displays across locations with Ligera Synergy."><title>Ligera Synergy Signage Studio</title><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/dashboard.css"><link rel="stylesheet" href="/src/login.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#040718"><meta name="description" content="Run advertising campaigns on screens across your business. Schedule video and image playlists and manage displays across locations with Ligera Synergy."><title>Ligera Synergy Signage Studio</title><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/dashboard.css"><link rel="stylesheet" href="/src/login.css"><link rel="icon" href="/ligera-mark.jpg"><link rel="stylesheet" href="/src/identity.css"></head><body>
 <header class="entry-header studio-entry-header">
-  <a class="entry-brand" href="/" aria-label="Ligera Synergy home"><i aria-hidden="true"></i>Ligera Synergy</a>
-  <a class="entry-support" href="/support">Support <span aria-hidden="true">↗</span></a>
+  <a class="entry-brand" href="/" aria-label="Ligera Synergy home"><img class="ls-mark" src="/ligera-mark.jpg" width="32" height="32" alt=""><span class="ls-name">Ligera <b>Synergy</b></span></a>
+  <div class="entry-links"><a href="/tv">Display player</a><a href="/support">Support</a><a class="admin-link" href="/admin">Admin login</a></div>
 </header>
 <main><section id="restore-session" hidden><p id="restore-status" role="status"></p><button type="button" id="restore-retry" hidden>Try again</button></section><section id="login" aria-label="Studio access">
   <div class="entry-layout">
-    <div class="entry-title"><h1>Signage Studio</h1><p>Run ad campaigns across your screens.</p></div>
+    <div class="entry-title"><div class="eyebrow"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12h6l3-9 4 18 3-9h6"/></svg> Digital signage</div>
+      <h1>Signage <span>Studio</span></h1><p>Schedule your playlists, connect displays and see what’s playing at every location.</p></div>
     <form id="signin" method="post" action="/api/session">
-      <h2>Sign in</h2>
+      <h2>Sign in</h2><p>For business owners and team members</p>
       <label>Account username<input name="username" required pattern=".*\S.*" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
       <button class="entry-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
       <button id="register-open" type="button" class="entry-register">Create your own studio</button>
     </form>
-    <a class="entry-preview" href="/tv"><img src="/campaign-display.webp" width="738" height="397" alt="A digital billboard showing a trainer campaign in a station"><span>Open display player ↗</span></a>
+    <a class="entry-preview" href="/tv"><img src="/campaign-display.webp" width="738" height="397" alt="A digital billboard showing a trainer campaign in a station"><span><b aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2v12l10-6z"/></svg></b> Open display player <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
   </div>
   <section class="entry-devices" aria-labelledby="display-setup-title">
     <h2 id="display-setup-title">Display setup</h2>
     <div class="entry-tools">
-      <a href="/pair"><i aria-hidden="true">▣</i><span><strong>Pair a display</strong></span><b aria-hidden="true">→</b></a>
-      <a href="/Signage.apk" download="Signage.apk"><i aria-hidden="true">↓</i><span><strong>Download Android app</strong></span><b aria-hidden="true">↓</b></a>
+      <a href="/pair"><i aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg></i><span><strong>Pair a display</strong></span><b aria-hidden="true">→</b></a>
+      <a href="/Signage.apk" download="Signage.apk"><i aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5"/></svg></i><span><strong>Download Android app</strong></span><b aria-hidden="true">↓</b></a>
     </div>
   </section>
-  <footer class="entry-footer"><button type="button" id="tour-open">Explore the studio ↗</button><a href="/admin">Administrator sign in</a><a href="/docs.html">REST API documentation ↗</a></footer>
+  <footer class="entry-footer"><button type="button" id="tour-open">Explore the studio <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></button><a href="/admin">Administrator sign in</a><a href="/docs.html">REST API documentation <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></a></footer>
 </section>
-<section id="studio" hidden><nav aria-label="Studio navigation"><div class="studio-brand"><i aria-hidden="true">▶</i><div>Ligera Synergy Signage Studio<small id="studio-name" hidden></small><small id="signed-role"></small></div></div><button id="menu" class="quiet" aria-controls="tabs" aria-expanded="false">Menu</button><div id="tabs"></div><button id="logout" class="quiet">Sign out</button></nav><section id="panel"></section><div id="mobile-nav" aria-label="Quick navigation"></div></section><p id="message" role="status" aria-live="polite"></p></main>
+<section id="studio" hidden><nav aria-label="Studio navigation"><div class="studio-brand"><img class="ls-mark" src="/ligera-mark.jpg" width="30" height="30" alt=""><div><span class="ls-name">Ligera <b>Synergy</b></span><small id="studio-name" hidden></small><small id="signed-role"></small></div></div><button id="menu" class="quiet" aria-controls="tabs" aria-expanded="false">Menu</button><div id="tabs"></div><button id="logout" class="quiet">Sign out</button></nav><section id="panel"></section><div id="mobile-nav" aria-label="Quick navigation"></div></section><p id="message" role="status" aria-live="polite"></p></main>
 <dialog id="modal"><form method="dialog" class="modalhead"><button class="quiet" aria-label="Close dialog">Close ×</button></form><div id="dialogbody"></div></dialog><script type="module" src="/src/studio.js"></script></body></html>
