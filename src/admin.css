@@ -133,13 +133,52 @@ button {
   color: #ffb68e;
   background: none;
 }
-details {
-  margin: 16px 0 22px;
-  font-size: 0.9rem;
-  color: #dbdce2;
+[hidden] {
+  display: none !important;
 }
-details label {
-  margin-top: 14px;
+#credentials,
+#mfa,
+#pairing,
+#trust {
+  margin-bottom: 20px;
+}
+#trust {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+#remember {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+small {
+  display: block;
+  margin-top: 3px;
+  color: #bbbdc7;
+  font-weight: 400;
+}
+#qr {
+  display: block;
+  max-width: 100%;
+  height: auto !important;
+  margin: 0 auto 14px;
+  border-radius: 10px;
+}
+#switch,
+#forget {
+  background: transparent;
+  color: #ffb68e;
+  padding: 14px 0 0;
+  font-size: 0.93rem;
+}
+#forget {
+  display: block;
+  color: #bbbdc7;
+  font-weight: 400;
 }
 #code {
   letter-spacing: 0.35em;

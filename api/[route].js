@@ -1,3 +1,4 @@
+import { deviceLogin } from '../lib/admin-device.js';
 import { mapLimited, playbackEvents, sendError } from '../lib/operations.js';
 import { changeAdministratorPassword } from '../lib/admin-password.js';
 import {
@@ -55,6 +56,7 @@ const getOnly = ['GET'],
 const methods = {
   session: postOnly,
   'admin-session': postOnly,
+  'admin-device': postOnly,
   'admin-password': postOnly,
   register: postOnly,
   health: getOnly,
@@ -92,9 +94,12 @@ export default async function handler(req, res) {
       fail('Method not allowed.', 405);
     }
     await prepareBrowserSession(req, res, {
-      verify: !['session', 'admin-session', 'register', 'health', 'public-support'].includes(route),
+      verify: !['session', 'admin-session', 'admin-device', 'register', 'health', 'public-support'].includes(route),
     });
     if (route === 'logout' && method === 'POST') return await endBrowserSession(req, res);
+    if (route === 'admin-device') {
+      return res.json(await deviceLogin(req, res));
+    }
     if (route === 'admin-password') {
       if (admin(req) !== 'admin') fail('Platform administrator access required.', 403);
       await limitPublicRequest(req, res, 'login');
@@ -123,6 +128,8 @@ export default async function handler(req, res) {
       )
         fail('Enter your account username or use Administrator sign in.', 400);
       await limitPublicRequest(req, res, 'login');
+      if (!b.username && b.code && !process.env.SIGNAGE_ADMIN_TOTP_KEY)
+        fail('Set up your authenticator on this browser first.', 400);
       return res.json({ token: await login(b), expires_in: 14400 });
     }
     if (route === 'register' && method === 'POST') {
