@@ -1,6 +1,37 @@
 # Ligera Synergy Signage
 An original Vercel application for Ligera Synergy. An administrator uploads public media, sequences playlists, pairs browser screens and publishes London-time daily schedules. The browser player polls for changes every 30 seconds and reports contact at most once per four minutes. Screens become offline after six minutes without contact. Playback requires a network connection to fetch signed media. MP4/WebM playback uses the shorter of the configured duration and the video length. Display playback is muted for kiosk autoplay.
 
+## Visual setup guide
+
+**Signing in?** Use the six digits from your authenticator app. **Connecting a TV?** Use the eight characters on the TV. All codes and QR images below are examples. Use the ones shown on your own devices.
+
+### Set up administrator sign-in
+
+Open [Administrator sign in](https://ligera-synergy-signage.vercel.app/admin) on a private browser. Business owners and team members use [Studio sign-in](https://ligera-synergy-signage.vercel.app/) instead.
+
+| 1. Trust this browser | 2. Link your authenticator | 3. Sign in next time |
+| --- | --- | --- |
+| ![Password form with the 30-day trust option checked](docs/images/trust.png) | ![Example QR setup with the six-digit verification field](docs/images/enrol.png) | ![Trusted browser showing only the six-digit code field](docs/images/code.png) |
+| Enter your password. Tick **Use a code next time on this browser** and choose **Set up authenticator**. | Scan the QR on your own page with your authenticator app. Within five minutes, enter the new code and select **Verify and sign in**. | In the same browser profile, enter a fresh code and select **Sign in as administrator**. |
+
+If your administrator already requires a code, enter it with your password during setup. You can use the existing authenticator entry without scanning a new QR.
+
+Trust lasts up to **30 days**, including after sign-out. Select **Forget this browser** on the sign-in page to remove trust. Clearing site cookies or changing the administrator password also ends trust. Keep your password available for new devices.
+
+### Connect a display
+
+1. In the business workspace, open **Screens**. Choose **Add screen** if your display is missing. Choose **Assign playlist** beside its name and save a playlist containing media.
+
+   ![Screens list showing Add screen, Pair this screen and Assign playlist for the Front counter display](docs/images/screens.png)
+
+2. Open [the TV player](https://ligera-synergy-signage.vercel.app/tv) on the display. Leave it open while you pair. The code refreshes every ten minutes.
+
+   ![TV pairing page with an example QR and the sample code DEMO-1234](docs/images/tv.png)
+
+3. On your phone, scan the TV’s QR with the camera, or choose **Pair display** in Studio and type the TV code. Match the selected screen and the code before choosing **Connect display**. Check that the assigned playlist starts on the TV.
+
+   <img src="docs/images/approve.png" width="460" alt="Pair a display dialog with Front counter selected, a sample TV pairing code and the Connect display button">
+
 ## Operator workflow
 1. Open /admin for platform administrator sign-in. Business owners and team members sign in at / with their account username and password.
 2. In Media, upload JPEG, PNG, WebP, MP4 or WebM (250 MB per file). Uploads go directly to the public media store. Anyone with a media URL can read that file.
@@ -25,7 +56,7 @@ The Setup tab covers browser pairing and links to vendor hardware downloads. The
 For intermittent connections, open the paired browser player online, reload once, then choose Save offline loop. Keep the browser's site storage enabled. The player caches the current image/video/notice loop on that device and resumes online scheduling when contact returns. Save again after changing the loop. Offline content persists locally until cleared or replaced. A disconnected device receives revocation when it reconnects. Web pages require connectivity and are excluded from offline packages. Local browser quota and media CORS permissions apply.
 
 ## Pair from a TV code or a phone
-Set the kiosk start address to the studio’s /tv page. On a new browser the player displays an eight-character code and a QR code. Scan it with a phone, sign into Studio, select the intended screen, and approve. Alternatively use Screens → Pair with code on a laptop. Register a screen in Studio first if needed. Codes refresh after ten minutes. Approval requires an administrator session and redemption requires a separate secret held by that kiosk. The browser saves its device pairing across restarts in the same browser profile. The original private player link remains available in Screens.
+Set the kiosk start address to the studio’s /tv page. On a new browser the player displays an eight-character code and a QR code. Scan it with a phone, sign into Studio, select the intended screen, and approve. Alternatively use Screens → Pair this screen on a laptop. Register a screen in Studio first if needed. Codes refresh after ten minutes. Approval requires an administrator session and redemption requires a separate secret held by that kiosk. The browser saves its device pairing across restarts in the same browser profile. The original private player link remains available in Screens.
 
 ### RSA-2048 credential signing
 
@@ -53,7 +84,7 @@ random 20-byte seed encoded as 40 hexadecimal characters in the production
 secret manager. Enroll the same seed in the administrator's authenticator
 (Base32 encoding, six digits, SHA-1, 30-second period) before enabling it.
 Pass its current code as `code` to the administrator session endpoint.
-Keep a protected copy of the seed for recovery. On /admin, expand Use an authenticator code before submitting. The field also opens after an unsuccessful administrator sign-in.
+Keep a protected copy of the seed for recovery. On `/admin`, the code field appears automatically when administrator MFA is configured. The optional browser setup described above is separate from enforcing MFA for all administrator password logins.
 
 The enforced Content Security Policy restricts scripts, workers, embedding,
 form destinations and base URLs. The broader media and network policy remains
