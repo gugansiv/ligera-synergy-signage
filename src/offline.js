@@ -53,8 +53,7 @@ export function playableFeed(feed) {
 }
 
 export async function stageLoop(screen) {
-  if (!navigator.serviceWorker?.controller)
-    throw Error('Reload this player once to enable offline storage.');
+  if (!storageReady()) throw Error('Reload this player once to enable offline storage.');
   if (!screen) throw Error('Pair this screen first.');
   cancelSave();
   const started = generation;
@@ -127,12 +126,47 @@ export async function saveOffline(feed, screen) {
 }
 
 export async function canPlay(record) {
-  if (!record || !navigator.serviceWorker?.controller) return false;
+  if (!record || !storageReady()) return false;
   try {
     const cache = await caches.open(record.cacheName);
     const urls = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
     return mediaList(record.feed).every((a) => a.mime === 'text/plain' || urls.has(a.url));
   } catch {
     return false;
+  }
+}
+
+// The APK serves its own shell. A WebView can use Cache Storage even without
+// a controlling service worker. Blob URLs keep seeking local to the device.
+export function bundledPlayer() {
+  return globalThis.location?.pathname === '/android-player.html';
+}
+export function storageReady() {
+  return bundledPlayer()
+    ? Boolean(globalThis.caches)
+    : Boolean(navigator.serviceWorker?.controller);
+}
+export async function materialize(record) {
+  const urls = new Map();
+  const release = () => urls.forEach((url) => URL.revokeObjectURL(url));
+  if (!bundledPlayer()) return { feed: record.feed, release };
+  const feed = structuredClone(record.feed);
+  try {
+    const cache = await caches.open(record.cacheName);
+    for (const item of mediaList(feed)) {
+      if (!item.url) continue;
+      if (!item.url.startsWith('/offline-media/' + record.cacheName + '/'))
+        throw Error('Unexpected local media path.');
+      if (!urls.has(item.url)) {
+        const response = await cache.match(item.url);
+        if (!response) throw Error('Missing saved media.');
+        urls.set(item.url, URL.createObjectURL(await response.blob()));
+      }
+      item.url = urls.get(item.url);
+    }
+    return { feed, release };
+  } catch (error) {
+    release();
+    throw error;
   }
 }

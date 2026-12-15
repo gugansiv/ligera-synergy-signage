@@ -1,6 +1,9 @@
 import { openLink, closeLink } from './wifi.js';
 import { requestJSON } from './network.js';
 import {
+  bundledPlayer,
+  storageReady,
+  materialize,
   clearOffline,
   loadOffline,
   saveOffline,
@@ -227,7 +230,31 @@ function play() {
   watch(20000);
   if (el.tagName === 'P') reveal();
 }
+let playbackGeneration = 0,
+  releaseMedia;
+function retireMedia() {
+  playbackGeneration++;
+  releaseMedia?.();
+  releaseMedia = null;
+}
+async function applySaved(record) {
+  const request = ++playbackGeneration;
+  const copy = await materialize(record);
+  if (
+    request !== playbackGeneration ||
+    pair?.id !== record.screen ||
+    loadOffline(record.screen)?.cacheName !== record.cacheName
+  ) {
+    copy.release();
+    return;
+  }
+  retireMedia();
+  releaseMedia = copy.release;
+  revision = undefined;
+  applyFeed(copy.feed, true);
+}
 function applyFeed(feed, offline) {
+  if (!offline) retireMedia();
   const changed = feed.revision !== revision || offlinePlaying !== offline;
   offlinePlaying = offline;
   items = feed.items;
@@ -240,10 +267,11 @@ function applyFeed(feed, offline) {
   play();
 }
 
-const android = /Android/i.test(navigator.userAgent);
+const android = bundledPlayer() || /Android/i.test(navigator.userAgent);
 const wifiButton = document.querySelector('#wifi'),
   resumeButton = document.querySelector('#resume');
-let localMode = false,
+let nextCheck = 0,
+  localMode = false,
   wifiKey,
   saving = false,
   retryAt = 0,
@@ -260,7 +288,9 @@ function playLocal(record) {
   localMode = true;
   resumeButton.hidden = false;
   offlineButton.hidden = true;
-  applyFeed(record.feed, true);
+  void applySaved(record).catch(() => {
+    feedback.textContent = 'Cannot open the local copy. Try Resume studio.';
+  });
   feedback.textContent = 'Playing the saved Wi-Fi loop.';
 }
 wifiButton.onclick = () => {
@@ -334,8 +364,8 @@ async function syncLoop(manual = false) {
     return;
   const feed = onlineFeed,
     screen = pair.id;
-  if (!manual && checkedRevision === feed.revision) return;
-  if (!navigator.serviceWorker?.controller) {
+  if (!manual && checkedRevision === feed.revision && Date.now() < nextCheck) return;
+  if (!storageReady()) {
     if (manual) feedback.textContent = 'Offline storage is not ready. Reload once while connected.';
     return;
   }
@@ -358,6 +388,7 @@ async function syncLoop(manual = false) {
     }
     if (pair?.id !== screen || localMode || onlineFeed?.revision !== feed.revision) return;
     checkedRevision = feed.revision;
+    nextCheck = Date.now() + 300000;
     feedback.textContent = 'Saved on this device. Web pages require internet.';
   } catch (error) {
     if (pair?.id === screen && !localMode) {
@@ -370,6 +401,7 @@ async function syncLoop(manual = false) {
   }
 }
 function revokePairing() {
+  retireMedia();
   closeLink();
   updateKey(null);
   localMode = false;
@@ -435,13 +467,16 @@ async function poll() {
     }
     const saved = pair && loadOffline(pair.id);
     if (saved && !offlinePlaying && (await canPlay(saved)) && !localMode)
-      applyFeed(saved.feed, true);
+      await applySaved(saved).catch(() => {
+        feedback.textContent = 'Could not open saved media.';
+      });
     else if (!items.length) message('Studio unavailable. Reconnecting…');
   } finally {
     if (!stopped) setTimeout(poll, delay);
   }
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/player-sw.js').catch(() => {});
+if (!bundledPlayer() && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('/player-sw.js').catch(() => {});
 const offlineButton = document.querySelector('#offline');
 const feedback = document.querySelector('#feedback'),
   fullButton = document.querySelector('#full');
@@ -541,7 +576,9 @@ window.addEventListener('offline', async () => {
     !localMode &&
     !navigator.onLine
   ) {
-    applyFeed(saved.feed, true);
+    await applySaved(saved).catch(() => {
+      feedback.textContent = 'Could not open saved media.';
+    });
     feedback.textContent = 'Offline · playing the saved loop.';
   }
 });
@@ -553,7 +590,10 @@ async function startPlayback() {
       const saved = loadOffline(pair.id);
       if (await canPlay(saved)) {
         if (saved.source === 'wifi') playLocal(saved);
-        else applyFeed(saved.feed, true);
+        else
+          await applySaved(saved).catch(() => {
+            feedback.textContent = 'Could not open saved media.';
+          });
       }
     } catch {}
   }

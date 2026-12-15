@@ -68,3 +68,33 @@ test('cleanup failure cannot discard the newly committed cache', async (t) => {
   await saveOffline({ ...feed, revision: 'two' }, 'one');
   assert.equal(loadOffline('one').feed.revision, 'two');
 });
+test('bundled WebView restores local media without a controlling worker and releases blob URLs', async (t) => {
+  environment(t);
+  const { materialize, canPlay } = await import('../src/offline.js');
+  Object.defineProperty(globalThis, 'location', {
+    value: { pathname: '/android-player.html' },
+    configurable: true,
+  });
+  t.after(() => delete globalThis.location);
+  navigator.serviceWorker.controller = null;
+  const files = new Map();
+  caches.open = async () => ({
+    put: async (url, r) => files.set(url, r),
+    match: async (url) => files.get(url)?.clone(),
+    keys: async () => [...files.keys()].map((path) => ({ url: 'https://studio.test' + path })),
+  });
+  const network = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async () => new Response('test-media'));
+  const saved = await saveOffline({ ...feed, regions: { logo: { ...feed.items[0] } } }, 'one');
+  assert.equal(await canPlay(saved), true);
+  const local = await materialize(saved);
+  const url = local.feed.items[0].url;
+  assert.equal(url, local.feed.regions.logo.url);
+  assert.match(url, /^blob:/);
+  assert.equal(await (await network(url)).text(), 'test-media');
+  local.release();
+  await assert.rejects(network(url));
+  files.clear();
+  assert.equal(await canPlay(saved), false);
+  await assert.rejects(materialize(saved), /Missing/);
+});

@@ -117,3 +117,11 @@ rules or unsupported WebViews can prevent a direct connection.
 
 A transfer accepts up to 200 items, 250 MiB per file, 1 GiB overall and 60 KB
 of metadata. Keep space for both the old and new loops until the save finishes.
+
+## Android 1.3
+
+The signed Android player includes a bundled offline shell. See
+[Android operation and testing](signage-android/README.md) for upgrading,
+switching studios, direct Wi-Fi import on a trusted LAN and returning to cloud
+playback. The native import is an optional local override. For business-bound
+transfers use the WebRTC controls described above.

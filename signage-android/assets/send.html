@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Send to display · Ligera Synergy</title>
+  <style>
+    body {
+      margin: 8vh auto;
+      padding: 0 6%;
+      max-width: 32rem;
+      background: #17181b;
+      color: #fafafa;
+      font: 17px/1.5 system-ui;
+    }
+    strong {
+      color: #ffad75;
+    }
+    label,
+    input,
+    button,
+    progress {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      margin: 12px 0;
+    }
+    input,
+    button {
+      font: inherit;
+      background: #2e3036;
+      color: white;
+      border: 1px solid #666;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    button {
+      color: #141414;
+      background: #ff9857;
+      font-weight: 650;
+    }
+    button:disabled {
+      opacity: 0.6;
+    }
+    progress {
+      accent-color: #ff9857;
+    }
+  </style>
+  <strong>Ligera Synergy</strong>
+  <h1>Send to display</h1>
+  <p>
+    Only use trusted Wi-Fi. Files travel unencrypted to this display. Choose up to 30 images or
+    videos in playback order. Each file can be up to 250 MiB, with 512 MiB total including headers.
+  </p>
+  <form>
+    <label
+      >Display code<input
+        required
+        inputmode="numeric"
+        autocomplete="off"
+        pattern="[0-9]{8}"
+        id="pin"
+        placeholder="8 digits"
+    /></label>
+    <label
+      >Images and videos<input
+        required
+        multiple
+        type="file"
+        accept="image/png,image/jpeg,image/webp,video/mp4,video/webm"
+        id="files"
+    /></label>
+    <button>Send playlist</button>
+  </form>
+  <progress value="0" max="100"></progress>
+  <p role="status"></p>
+  <script>
+    const form = document.querySelector('form'),
+      statusLine = document.querySelector('[role=status]'),
+      send = document.querySelector('button');
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const files = Array.from(document.querySelector('#files').files);
+      if (
+        !files.length ||
+        files.length > 30 ||
+        files.some((f) => f.size > 250 * 1048576 || f.size < 12)
+      ) {
+        statusLine.textContent = 'Check the number and size of your files.';
+        return;
+      }
+      const parts = [new Uint8Array([files.length])];
+      for (const file of files) {
+        const size = new DataView(new ArrayBuffer(4));
+        size.setUint32(0, file.size);
+        parts.push(size.buffer, file);
+      }
+      const data = new Blob(parts);
+      if (data.size > 512 * 1048576) {
+        statusLine.textContent = 'Choose a smaller playlist.';
+        return;
+      }
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/send');
+      xhr.setRequestHeader('X-Display-Code', document.querySelector('#pin').value);
+      xhr.upload.onprogress = (e) =>
+        (document.querySelector('progress').value = (e.loaded * 100) / data.size);
+      xhr.onloadend = () => {
+        statusLine.textContent = xhr.responseText || 'Connection lost. Check the display.';
+        send.disabled = xhr.status === 200;
+      };
+      send.disabled = true;
+      statusLine.textContent = 'Sending…';
+      xhr.send(data);
+    };
+  </script>
+</html>
