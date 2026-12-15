@@ -1291,12 +1291,22 @@ window.addEventListener('hashchange', () => {
   quickPair = true;
   if (token) refresh().catch((e) => notice(e.message));
 });
+function revealPassword(visible) {
+  const toggle = $('#reveal-password');
+  $('#business-password').type = visible ? 'text' : 'password';
+  toggle.textContent = visible ? 'Hide' : 'Show';
+  toggle.setAttribute('aria-label', toggle.textContent + ' password');
+}
+$('#reveal-password').onclick = () => revealPassword($('#business-password').type === 'password');
 $('#signin').onsubmit = async (event) => {
+  revealPassword(false);
   event.preventDefault();
   const form = event.currentTarget,
     button = form.querySelector('button[type=submit],button:not([type])');
   if (button?.disabled) return;
   if (button) button.disabled = true;
+  const label = button.firstChild;
+  label.textContent = 'Signing in… ';
   try {
     sessionStorage.removeItem('selectedStudio');
     token = (await api('session', Object.fromEntries(new FormData(form)))).token;
@@ -1308,7 +1318,8 @@ $('#signin').onsubmit = async (event) => {
   } catch (error) {
     notice(error.message);
   } finally {
-    if (button) button.disabled = false;
+    label.textContent = 'Sign in ';
+    button.disabled = false;
   }
 };
 async function restoreSession() {

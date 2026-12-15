@@ -7,7 +7,7 @@
 }
 .entry-links {gap:clamp(18px,3vw,38px)}
 .entry-links .admin-link {
-  background:linear-gradient(115deg,#ff9d44,#ff7926);color:#160d06;
+  background:#25263d;color:#d9ddff;border:1px solid #454967;
   padding:10px 18px;border-radius:9px;font-weight:700;
 }
 #login {background:none;border:none;display:block;overflow:visible;min-height:0}
@@ -19,7 +19,7 @@
 }
 .entry-title {grid-area:title;align-self:end}
 .eyebrow {
-  color:var(--mint);background:#123a344d;border:1px solid #24534e;
+  color:var(--accent);background:#242440;border:1px solid #414469;
   font-size:.8rem;font-weight:600;width:fit-content;gap:10px;
   padding:6px 13px;border-radius:8px;margin-bottom:19px;
 }
@@ -35,7 +35,7 @@
   font-size:.88rem;color:white;font-weight:650;padding:45px 18px 16px;
   background:linear-gradient(transparent,#030716ef);
 }
-.entry-preview b {display:grid;place-items:center;background:var(--mint);color:#071327;width:30px;height:30px;border-radius:50%;font-size:.72rem}
+.entry-preview b {display:grid;place-items:center;background:var(--accent);color:#071327;width:30px;height:30px;border-radius:50%;font-size:.72rem}
 #signin {grid-area:signin;display:grid;gap:18px;min-width:0;padding:clamp(24px,3vw,40px)}
 #signin h2 {margin:0;font-size:2.05rem}
 #signin p {margin:-9px 0 6px;font-size:.92rem}
@@ -44,22 +44,22 @@
 #signin button {font-size:.96rem;min-height:46px}
 #signin .entry-submit {display:flex;align-items:center;justify-content:space-between;margin-top:4px}
 .entry-submit span {font-size:1.25rem}
-#signin .entry-register {background:transparent;border:1px solid #384862;color:#e8eefb}
+#signin .entry-register {background:transparent;border:1px solid #444860;color:#e8eefb}
 .entry-devices {border-block:1px solid var(--line);padding:20px 0;gap:36px}
 .entry-devices h2 {font-size:1.15rem;margin:0;letter-spacing:-.025em}
 .entry-tools {flex:1;gap:16px}
 .entry-tools a {
   gap:15px;flex:1;text-decoration:none;padding:14px 18px;
-  background:#10182cd9;border:1px solid #27334c;border-radius:12px;font-size:.9rem;
+  background:#181a28;border:1px solid var(--line);border-radius:12px;font-size:.9rem;
 }
-.entry-tools i {color:var(--mint);display:flex}
-.entry-tools a+a i {color:var(--orange)}
+.entry-tools i {color:var(--accent);display:flex}
+.entry-tools a+a i {color:#c9adff}
 .entry-tools b {margin-left:auto;font-size:1.1rem;color:#aebad4}
-.entry-tools a:hover,.entry-preview:hover,#signin .entry-register:hover {border-color:var(--mint)}
+.entry-tools a:hover,.entry-preview:hover,#signin .entry-register:hover {border-color:var(--accent)}
 .entry-footer {justify-content:space-between;gap:18px;flex-wrap:wrap;padding:21px 0 27px;font-size:.84rem}
 .entry-footer a,#tour-open {color:var(--muted);text-decoration:none}
 #tour-open {background:none;padding:0;font:inherit}
-.entry-footer a:hover,#tour-open:hover {color:var(--mint)}
+.entry-footer a:hover,#tour-open:hover {color:var(--accent)}
 .studio-tour {padding-left:1.4em}
 .studio-tour li {margin-block:14px}
 @media (max-width:880px) {
@@ -113,4 +113,22 @@
   .eyebrow,.entry-title h1 {margin-bottom:8px}
   .entry-title p {font-size:1rem}
   #signin {padding-block:16px;gap:9px}
+}
+
+.entry-password {display:grid;gap:8px;position:relative}
+#signin .entry-password input {padding-right:74px}
+#signin #reveal-password {
+  position:absolute;right:5px;bottom:5px;min-height:38px;padding:0 11px;
+  background:transparent;color:var(--focus);font-size:.84rem
+}
+#signin #reveal-password:hover {background:#242740}
+#signin .entry-register:hover,.entry-tools a:hover {background:#25273c}
+#signin .entry-submit {justify-content:center;gap:10px}
+#signin .entry-submit:disabled {cursor:progress}
+.entry-tools i {background:#292d49;padding:8px;border-radius:9px}
+.entry-tools a+a i {background:#322a48}
+.entry-tools a {padding-block:9px}
+@media(max-width:760px) {
+  .entry-layout {gap:18px;padding-block:22px}
+  .entry-title h1 {font-size:clamp(2rem,9vw,3.35rem)}
 }

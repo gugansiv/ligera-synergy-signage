@@ -1,29 +1,29 @@
 /* Shared Ligera surfaces, typography and controls */
 :root {
   color-scheme:dark;
-  --night:#040718;
-  --panel:#10182b;
-  --ink:#f6f9ff;
-  --muted:#c0cce0;
-  --line:#25324c;
-  --mint:#6ae5af;
-  --orange:#ff9b50;
-  --accent:#5fdfa8;
+  --night:#0b0c13;
+  --panel:#181a26;
+  --ink:#f7f8ff;
+  --muted:#b8bbd0;
+  --line:#303244;
+  --mint:#5fe0b6;
+  --orange:#ffb671;
+  --accent:#abb5ff;
+  --action:linear-gradient(110deg,#97b8ff,#b5a6ff);
+  --focus:#b7c4ff;
   --paper:var(--night);
-  --spectrum:linear-gradient(98deg,#62dfa1,#87ebc0 51%,#63d9e7);
-  --glass:linear-gradient(120deg,#141e34f7,#0b1123fa);
-  --grid:radial-gradient(ellipse at 53% 43%,#12344b61,transparent 65%),
-    linear-gradient(#8299e009 1px,transparent 1px) 0 0/48px 48px,
-    linear-gradient(90deg,#8299e009 1px,transparent 1px) 0 0/48px 48px,var(--night);
+  --spectrum:linear-gradient(106deg,#90c8ff,#afa8ff 64%,#d7b2ff);
+  --glass:linear-gradient(120deg,#1c1e2c,#151621);
+  --grid:radial-gradient(ellipse at 18% 16%,#29234c66,transparent 55%),var(--night);
   background:var(--night);color:var(--ink);font:16px/1.5 system-ui,sans-serif;
-  accent-color:var(--mint);
+  accent-color:var(--accent);
 }
 body:not(.api-docs),body:has(#studio:not([hidden])),body:has(#login:not([hidden])) {
   min-height:100vh;min-height:100svh;color:var(--ink);background:var(--grid);
 }
 body>header.entry-header,.admin-access header {
   width:100%;max-width:none;padding:15px max(5%,(100% - 1180px)/2);
-  margin:0;background:#030617f5;border-bottom:1px solid #1c253a;
+  margin:0;background:#0d0e17;border-bottom:1px solid var(--line);
   display:flex;align-items:center;justify-content:space-between;
   font-size:.89rem;color:#d3dbea;box-sizing:border-box;
 }
@@ -31,48 +31,48 @@ body>header.entry-header,.admin-access header {
 .entry-brand,.admin-access .brand {display:inline-flex;align-items:center;gap:10px}
 .ls-name {color:#fff;font:750 1.05rem/1 system-ui,sans-serif;letter-spacing:-.035em;text-transform:uppercase;white-space:nowrap}
 .ls-mark {display:block;object-fit:contain;mix-blend-mode:screen}
-.ls-name b {color:var(--mint);font-weight:inherit}
-.entry-header a:hover,.admin-access header a:hover {color:var(--mint)}
+.ls-name b {color:var(--accent);font-weight:inherit}
+.entry-header a:hover,.admin-access header a:hover {color:var(--accent)}
 .entry-header .admin-link:hover {color:#150d05;filter:brightness(1.1)}
 h1,h2,.card strong,#panel h1,#studio .sectionhead h2,dialog h2 {
   font-family:system-ui,sans-serif;letter-spacing:-.045em;font-weight:720;line-height:1.12;
 }
 .entry-title h1 span,#panel h1,.help-heading h1,.admin-access h1 {
-  color:var(--mint);background:var(--spectrum);background-clip:text;
+  color:var(--accent);background:var(--spectrum);background-clip:text;
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;
 }
 body:not(.api-docs) :is(input,select,textarea):not([type=checkbox],[type=radio],[type=range],[type=color]) {
-  border:1px solid #35425f;color:var(--ink);background:#070e20;border-radius:9px;
+  border:1px solid #45495f;color:var(--ink);background:#10111c;border-radius:9px;
   min-width:0;max-width:100%;font-weight:450;
 }
 input::placeholder,textarea::placeholder {color:#aebdd5}
 body:not(.api-docs) :is(input,textarea,select):focus-visible {
-  border-color:var(--mint);outline:2px solid #50e6b04f;outline-offset:1px;
+  border-color:var(--focus);outline:2px solid #a4abff55;outline-offset:1px;
 }
-body :is(button,a,summary):focus-visible,#studio button:focus-visible {outline:3px solid var(--mint);outline-offset:3px}
+body :is(button,a,summary):focus-visible,#studio button:focus-visible {outline:3px solid var(--focus);outline-offset:3px}
 button,.button {color:#061726}
 body:not(.api-docs) button:hover:not(:disabled),.button:hover {filter:brightness(1.12)}
 #signin .entry-submit,.admin-access #submit,.public-help #help-form button {
-  background:linear-gradient(105deg,#49cb96,#6ce6b1);
-  box-shadow:0 6px 24px #34ce9319;color:#041b18;font-weight:730;
+  background:var(--action);
+  box-shadow:0 6px 24px #7366fa24;color:#101029;font-weight:730;
 }
 #signin,.admin-access section,.public-help main,dialog {
-  position:relative;border:1px solid #2d3955;border-radius:18px;
+  position:relative;border:1px solid #37394f;border-radius:18px;
   background:var(--glass);box-shadow:0 18px 60px #0004;
 }
 #signin::before,.admin-access section::before,.crm-banner::before {
   content:"";position:absolute;top:-1px;height:2px;left:4%;width:92%;
-  background:linear-gradient(90deg,transparent,#fb8a35 28%,#ffb153 62%,transparent);
+  background:linear-gradient(90deg,transparent,#8fbbff 28%,#c4a7ff 62%,transparent);
 }
 #signin .entry-register {color:#dce6fa}
 .admin-access main {background:transparent}
-.admin-access #show,.admin-access #switch,.admin-access footer a {color:var(--mint)}
+.admin-access #show,.admin-access #switch,.admin-access footer a {color:var(--accent)}
 .admin-access #forget,.admin-access p,.admin-access small,.admin-access footer {color:var(--muted)}
 .admin-access footer {border-color:var(--line)}
-.admin-access .shield {stroke:var(--orange)}
+.admin-access .shield {stroke:var(--accent)}
 .admin-access #error {color:#ffab9f}
 .public-help main {margin-top:32px}
-.public-help .help-heading {background:linear-gradient(115deg,#10182c,#123344);border-top-color:var(--orange)}
+.public-help .help-heading {background:linear-gradient(115deg,#1e2037,#252347);border-top-color:var(--accent)}
 .public-help #receipt:not(:empty) {background:#183743}
 .public-help .help-heading p {color:#cad6eb}
 dialog {color:var(--ink);overscroll-behavior:contain}
@@ -81,9 +81,9 @@ dialog h2 {font-size:clamp(1.5rem,4vw,2rem)}
 dialog .item,dialog fieldset {background:#0b1325;overflow-wrap:anywhere;min-width:0}
 dialog .item {grid-template-columns:minmax(0,1fr) 62px auto}
 dialog video,dialog img {max-width:100%}
-dialog .quiet,.quiet {background:#192640;color:#ccdbf2;border:1px solid #344362}
-dialog a,#restore-session a {color:var(--mint)}
-#message {background:#192940;border:1px solid #435171;box-shadow:0 8px 22px #0005;overflow-wrap:anywhere}
+dialog .quiet,.quiet {background:#26293d;color:#ccdbf2;border:1px solid #3c415b}
+dialog a,#restore-session a {color:var(--accent)}
+#message {background:#26283c;border:1px solid #435171;box-shadow:0 8px 22px #0005;overflow-wrap:anywhere}
 #restore-session {text-align:center;padding:15vh 0}
 .api-docs {margin:0;background:var(--grid);min-height:100vh}
 .api-docs #swagger {color-scheme:light;background:#f4f7fb;border-radius:16px;border-top:3px solid var(--mint);width:min(96%,1250px);margin:26px auto;padding:1px 0 28px;overflow:auto}
@@ -104,10 +104,10 @@ dialog a,#restore-session a {color:var(--mint)}
 /* Keep the API explorer's own method colours and request editor. */
 .api-docs #swagger {color-scheme:dark;background:#0c1427;color:#dce8ff;border-inline:1px solid var(--line)}
 .api-docs .swagger-ui :is(.info .title,.info p,.info li,.info h2,.info h3,.info h4,.info h5,.opblock-tag,.opblock-tag small,.opblock .opblock-summary-path,.opblock .opblock-summary-description,.opblock-description-wrapper p,.opblock-title_normal,.opblock-external-docs-wrapper p,.opblock .opblock-section-header h4,.parameter__name,.parameter__type,.parameter__in,.parameter__deprecated,table thead tr th,table thead tr td,.response-col_status,.response-col_links,.response-col_description,.model,.model-title,.prop-name,.tab li,.btn,label,.responses-inner h4,.responses-inner h5,.model-box-control,.model-title__text,.auth-container h4,.auth-container p,.dialog-ux .modal-ux-header h3,section.models h4,.opblock .opblock-section-header label,.parameter__extension,.servers-title) {color:#dce8ff}
-.api-docs .swagger-ui :is(.info a,.info a:hover,.link,.btn.authorize,.prop-type,.opblock-tag:hover a) {color:var(--mint)}
+.api-docs .swagger-ui :is(.info a,.info a:hover,.link,.btn.authorize,.prop-type,.opblock-tag:hover a) {color:var(--accent)}
 .api-docs .swagger-ui :is(.scheme-container,.opblock .opblock-section-header,.dialog-ux .modal-ux,.model-box,section.models .model-container,section.models .model-container:hover) {background:#111e34;box-shadow:none}
 .api-docs .swagger-ui :is(select,input[type=text],input[type=password],textarea) {background-color:#071126;color:#fff;border-color:#546883}
-.api-docs .swagger-ui :is(.btn.authorize,.btn.authorize:hover) {border-color:var(--mint)}
+.api-docs .swagger-ui :is(.btn.authorize,.btn.authorize:hover) {border-color:var(--accent)}
 .api-docs .swagger-ui svg {fill:#c8d5f0}
 .api-docs .swagger-ui .btn.authorize svg {fill:var(--mint)}
 .api-docs .swagger-ui .opblock-tag:hover {background:#152138}
@@ -124,10 +124,10 @@ dialog a,#restore-session a {color:var(--mint)}
 .api-docs .swagger-ui .opblock .authorization__btn svg,.api-docs .swagger-ui .expand-operation svg,.api-docs .swagger-ui .opblock-control-arrow svg {fill:#dce8ff}
 
 /* Keep the native picker and browser autofill aligned with the dark form. */
-body:not(.api-docs) select option {background:#10182b;color:#f6f9ff}
+body:not(.api-docs) select option {background:#181a26;color:#f6f9ff}
 body:not(.api-docs) input:-webkit-autofill {
   -webkit-text-fill-color:#f6f9ff;
-  box-shadow:0 0 0 1000px #10182b inset;
+  box-shadow:0 0 0 1000px #181a26 inset;
   caret-color:white;
 }
 body:not(.api-docs) :is(input,textarea,select):disabled {color:#becbe2;opacity:1}
@@ -139,4 +139,18 @@ body:not(.api-docs) button:disabled {opacity:.78}
   .entry-title h1 span,#panel h1,#studio .crm-banner h1,.help-heading h1,.admin-access h1 {
     background:none;-webkit-text-fill-color:currentColor;
   }
+}
+
+body.entry,body:has(#login:not([hidden])),body.admin-access {
+  background:url('/studio-wave.svg') center top / 100% auto no-repeat,var(--grid)
+}
+.entry-header .admin-link:hover {background:#383855;color:white}
+body:not(.api-docs) :is(button,.button,input,select,textarea,.entry-tools a,summary) {
+  transition:background-color .16s,border-color .16s,box-shadow .16s,filter .16s
+}
+body:not(.api-docs) button:not(:disabled):active {filter:brightness(.94)}
+button:disabled {cursor:default}
+dialog::backdrop {background:#05050bd6}
+@media(prefers-reduced-motion:reduce) {
+ body:not(.api-docs) :is(button,.button,input,select,textarea,.entry-tools a,summary) {transition:none}
 }
