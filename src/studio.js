@@ -1,3 +1,4 @@
+import './studio-polish.css';
 import { publishSchedule } from './publish-schedule.js';
 import { customer } from './customer.js';
 import { localDate } from '../lib/playback.js';
@@ -179,7 +180,7 @@ const btn = (action, title, id = '') =>
   requiredAccess(action) && !may(state, requiredAccess(action))
     ? ''
     : '<button data-action="' + action + '" data-id="' + esc(id) + '">' + title + '</button>';
-function more(kind, id) {
+function more(kind, id, extra = '') {
   if (!may(state, requiredAccess('remove', kind))) return '';
   const actions = {
     screen: [
@@ -200,6 +201,7 @@ function more(kind, id) {
     '<details class="more"><summary aria-label="More ' +
     kind +
     ' actions">More ▾</summary><div>' +
+    extra +
     items +
     '<button class="danger" data-action="remove" data-kind="' +
     kind +
@@ -227,7 +229,7 @@ const listName = (id) => state.playlists.find((x) => x.id === id)?.name || 'Unas
 const seen = (sc) =>
   sc.licensed === false
     ? {
-        pending: 'Awaiting payment and approval',
+        pending: 'Pending approval',
         issued: 'Key ready',
         expired: 'Key expired',
         rejected: 'Request declined',
@@ -323,8 +325,13 @@ function screenCard(sc, studio) {
     '">' +
     esc(contact) +
     '</dd></div></dl><div class="display-actions">' +
-    btn('program', 'Assign playlist', sc.id) +
-    btn('pair', 'Player link', sc.id) +
+    (sc.licensed === false
+      ? sc.licenceStatus === 'issued'
+        ? btn('activateScreen', 'Enter licence key', sc.id)
+        : ['revoked', 'rejected'].includes(sc.licenceStatus)
+          ? btn('requestScreen', 'Request again', sc.id)
+          : btn('paymentTicket', 'Payment ticket', sc.id)
+      : btn('program', 'Assign playlist', sc.id) + btn('pair', 'Player link', sc.id)) +
     more('screen', sc.id) +
     '</div></article>'
   );
@@ -530,10 +537,13 @@ function draw(dashboard) {
       '<div class="box"><h3>Connect a business display</h3><ol><li>Open Screens, register your display and assign a playlist.</li><li>Open <a href=/tv>/tv</a> on the display. Scan its QR code or select Pair display on your phone or laptop.</li><li>Enable full screen, keep the device powered, and confirm its last contact in Screens.</li></ol></div>';
   if (tab === 'Screens')
     panel.innerHTML =
-      heading(
-        'Screens',
-        (state.wifiKey ? btn('wifi', 'Wi-Fi transfer') : '') + btn('screen', 'Add screen')
-      ) + ui.screenList(views.screens);
+      '<div class="overview-head fleet-title"><div><p>' +
+      esc(state.business) +
+      '</p><h1>Screens</h1></div><div class="fleet-tools">' +
+      (state.wifiKey ? btn('wifi', 'Wi-Fi transfer') : '') +
+      btn('screen', 'Add screen') +
+      '</div></div>' +
+      ui.screenList(views.screens);
   if (tab === 'Media') {
     const library = ui.media(views.media, assetQuery);
     panel.innerHTML =

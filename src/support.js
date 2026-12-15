@@ -11,6 +11,7 @@ export function supportPage({
   goToScreens,
 }) {
   const root = document.createElement('section');
+  root.className = 'support-center';
   panel.replaceChildren(root);
   const statuses = ['Open', 'In progress', 'Resolved'];
   const stamp = (time) =>

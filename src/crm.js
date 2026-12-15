@@ -245,7 +245,7 @@ export function businessCRM({ api, esc, btn, label, form, dialog, modal, notice 
       const waiting = active.flatMap((s) =>
         (s.screenRequests || []).map(
           (r) =>
-            '<div class="crm-line"><div><b>' +
+            '<div class="crm-line request-line"><div><b>' +
             esc(s.name) +
             ' · ' +
             esc(r.name) +

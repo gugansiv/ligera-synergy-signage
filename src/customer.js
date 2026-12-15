@@ -69,7 +69,19 @@ export function customer({
     )?.asset;
   }
   function card(sc) {
-    if (sc.licensed === false) return '<div class="still"><span>Playback paused</span></div>';
+    if (sc.licensed === false) {
+      const hint =
+        {
+          issued: 'Enter your key to activate',
+          pending: 'Check Support for payment details',
+          expired: 'Ask Support for a new key',
+        }[sc.licenceStatus] || 'Request approval to resume';
+      return (
+        '<div class="still paused-preview"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8v8m4-8v8"/></svg><strong>Playback paused</strong><small>' +
+        hint +
+        '</small></div>'
+      );
+    }
     const alert = activeBroadcast(state, sc.id);
     const p = list(currentList(sc));
     return (
@@ -88,8 +100,7 @@ export function customer({
   function pricing() {
     return (
       '<div class="licence-strip"><span>' +
-      screens.length -
-      paused +
+      (screens.length - paused) +
       ' of ' +
       limit +
       ' screens in use' +
@@ -100,29 +111,52 @@ export function customer({
     );
   }
   function licenses() {
+    const rows = screens
+      .map((sc) => {
+        const pending = sc.licensed === false;
+        const label = sc.licenceStatus === 'free' ? 'Included' : pending ? seen(sc) : '£2 / month';
+        const action =
+          sc.licenceStatus === 'issued'
+            ? btn('activateScreen', 'Enter licence key', sc.id)
+            : ['pending', 'expired'].includes(sc.licenceStatus)
+              ? btn('paymentTicket', 'Payment ticket', sc.id)
+              : ['rejected', 'revoked'].includes(sc.licenceStatus)
+                ? btn('requestScreen', 'Request again', sc.id)
+                : '';
+        return (
+          '<div class="plan-row"><div><b>' +
+          esc(sc.name) +
+          '</b><small>' +
+          esc(sc.location) +
+          '</small></div><span class="' +
+          (pending ? 'due' : '') +
+          '">' +
+          esc(label) +
+          '</span>' +
+          action +
+          '</div>'
+        );
+      })
+      .join('');
     panel.innerHTML =
-      '<div class="overview-head"><h1>Screen licences</h1></div><section class="box"><h3>1 free screen · ' +
-      additional +
-      ' additional licences</h3><p>' +
-      screens.length +
-      ' registered · ' +
-      limit +
-      ' allowed · £' +
+      '<div class="overview-head fleet-title"><div><p>' +
+      esc(state.business) +
+      '</p><h1>Screen licences</h1></div><button data-tab="Screens">Manage screens</button></div>' +
+      '<div class="plan-grid"><section><div class="plan-total"><div><small>Monthly licence cost</small><strong>£' +
       estimatedCost(limit) +
-      ' per month</p>' +
-      (paused
-        ? '<p role="status">Playback paused for ' +
-          screens
-            .filter((s) => s.licensed === false)
-            .map((s) => esc(s.name))
-            .join(', ') +
-          '.</p>'
-        : '') +
-      '<p>Each extra screen costs £2/month. Add it in Screens, pay using the link in Support, then wait for approval or enter the key provided for that screen.</p>' +
-      '<button data-tab="Support">Support tickets</button>' +
-      '</section><section class="box"><h3>Monthly estimate</h3><label>Total screens<input id="quantity" type="number" min="1" max="100000" step="1" value="' +
+      '</strong></div><div>1 free screen<br>' +
+      additional +
+      ' additional ' +
+      (additional === 1 ? 'licence' : 'licences') +
+      '</div></div>' +
+      '<h3>Registered screens · ' +
+      screens.length +
+      '</h3>' +
+      (rows || '<p>Your first screen is included. Add it in Screens.</p>') +
+      '</section><aside><section><h3>Monthly estimate</h3><p>One screen is free. Each extra screen costs £2 per month.</p><label>Total screens<input id="quantity" type="number" min="1" max="100000" step="1" value="' +
       Math.max(limit, screens.length) +
-      '"></label><h2 id="price" aria-live="polite"></h2><button data-tab="Screens">Manage screens</button></section>';
+      '"></label><output id="price" for="quantity" aria-live="polite"></output></section>' +
+      '<section><h3>Activating an extra screen</h3><ol><li>Add the screen in Screens.</li><li>Pay using the link in your Support ticket.</li><li>Wait for approval or enter your one-time key.</li></ol><button data-tab="Support">Support tickets</button></section></aside></div>';
     const q = panel.querySelector('#quantity');
     q.oninput = () =>
       (panel.querySelector('#price').textContent =

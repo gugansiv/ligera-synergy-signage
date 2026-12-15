@@ -53,38 +53,75 @@ export function workspaceViews({ state, esc, btn, more, seen, listName, currentL
     '</span>';
   function screenActions(s) {
     const status = s.licenceStatus;
+    const live = s.licensed !== false;
     const buttons = [];
-    if (s.licensed !== false)
-      buttons.push(btn('code', 'Pair this screen', s.id), btn('pair', 'Player link', s.id));
-    if (['pending', 'issued', 'expired'].includes(status))
-      buttons.push(btn('paymentTicket', 'Payment ticket', s.id));
-    if (status === 'issued') buttons.push(btn('activateScreen', 'Enter licence key', s.id));
-    if (['revoked', 'rejected'].includes(status))
-      buttons.push(btn('requestScreen', 'Request again', s.id));
-    if (state.global && ['approved', 'issued', 'pending', 'expired'].includes(status))
-      buttons.push(
-        btn('licence', status === 'approved' ? 'Manage licence' : 'Review request', s.id)
-      );
-    return buttons.join(' ') + ' ' + btn('program', 'Assign playlist', s.id) + more('screen', s.id);
+    const extra = [];
+    if (live) {
+      buttons.push(btn('program', 'Assign playlist', s.id), btn('code', 'Pair this screen', s.id));
+      extra.push(btn('pair', 'Player link', s.id));
+      if (state.global && status === 'approved') extra.push(btn('licence', 'Manage licence', s.id));
+    } else {
+      if (state.global && ['issued', 'pending', 'expired'].includes(status))
+        buttons.push(btn('licence', 'Review request', s.id));
+      if (status === 'issued') buttons.push(btn('activateScreen', 'Enter licence key', s.id));
+      if (['pending', 'issued', 'expired'].includes(status))
+        buttons.push(btn('paymentTicket', 'Payment ticket', s.id));
+      if (['rejected', 'revoked'].includes(status))
+        buttons.push(btn('requestScreen', 'Request again', s.id));
+      extra.push(btn('program', 'Assign playlist', s.id));
+    }
+    return buttons.join('') + more('screen', s.id, extra.join(''));
   }
+  const displayIcon =
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg>';
   const screenTable = (items) =>
-    table(
-      ['Screen', 'Playlist', 'Status', 'Actions'],
-      items.map((s) => [
-        '<b>' + esc(s.name) + '</b><small>' + esc(s.location) + '</small>',
-        esc(listName(currentList(s))),
-        badge(s) +
-          (s.licenceStatus && s.licenceStatus !== 'free'
-            ? '<small>Ref ' + esc(s.id.slice(-8)) + '</small>'
-            : ''),
-        screenActions(s),
-      ]),
-      'Add a screen to start monitoring playback.'
-    );
+    items.length
+      ? '<div class="fleet-list">' +
+        items
+          .map((s) => {
+            const locked = s.licensed === false;
+            const ref =
+              s.licenceStatus && s.licenceStatus !== 'free' ? ' · Ref ' + esc(s.id.slice(-8)) : '';
+            return (
+              '<article class="fleet-row ' +
+              (locked ? 'waiting' : '') +
+              '"><div class="fleet-name"><span>' +
+              displayIcon +
+              '</span><div><h3>' +
+              esc(s.name) +
+              '</h3><small>' +
+              esc(s.location || 'No location') +
+              ref +
+              '</small></div></div>' +
+              '<div class="fleet-info">' +
+              badge(s) +
+              '<small>' +
+              esc(listName(currentList(s))) +
+              '</small></div>' +
+              '<div class="fleet-actions">' +
+              screenActions(s) +
+              '</div></article>'
+            );
+          })
+          .join('') +
+        '</div>'
+      : '<div class="fleet-empty">' +
+        displayIcon +
+        '<h3>Your first screen is free</h3><p>Add your first display, then pair it using the code on your TV.</p></div>';
   function screenList(view) {
     if (!screens.length) return screenTable(screens);
+    const paused = screens.filter((s) => s.licensed === false).length;
+    const connected = online(screens);
     const grouping =
-      '<label class="screen-grouping">Group screens by<select id="screen-grouping">' +
+      '<div class="fleet-toolbar"><div class="fleet-count"><b>' +
+      screens.length +
+      ' total</b><span>' +
+      connected +
+      ' online</span><span>' +
+      (screens.length - connected - paused) +
+      ' offline or unpaired</span><span>' +
+      paused +
+      ' paused</span></div><label class="screen-grouping">Group screens by<select id="screen-grouping">' +
       [
         ['Table', 'None'],
         ['Location', 'Location'],
@@ -101,7 +138,7 @@ export function workspaceViews({ state, esc, btn, more, seen, listName, currentL
             '</option>'
         )
         .join('') +
-      '</select></label>';
+      '</select></label></div>';
     if (view === 'Table') return grouping + screenTable(screens);
     const grouped = view === 'Location' ? locations : groupBy(screens, 'group', 'Ungrouped');
     return (
