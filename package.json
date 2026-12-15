@@ -4,7 +4,8 @@
   "description": "Original multi-screen café signage studio",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "build": "vite build"
+    "build": "vite build",
+    "check": "npm test && npm run build && node scripts/check-build.js"
   },
   "keywords": [],
   "author": "",

@@ -42,7 +42,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "maxLength": 256
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$"
+                  }
+                }
               },
               "example": {
                 "password": "your administrator password"
@@ -50,7 +67,7 @@
             }
           }
         },
-        "description": "The profile owner signs in with a password. Studio managers send their username and password."
+        "description": "Owners and staff supply username and password. Platform administrators omit username and supply a six-digit code when MFA is enabled."
       }
     },
     "/api/workspace": {
@@ -757,6 +774,42 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/create-business": {
+      "post": {
+        "summary": "Create a business without replacing the platform administrator session",
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/paths/~1api~1register/post/requestBody"
+        },
+        "responses": {
+          "201": {
+            "description": "Business created"
+          },
+          "403": {
+            "description": "Administrator required"
+          }
+        }
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "summary": "Revoke the current session",
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session ended"
           }
         }
       }

@@ -56,8 +56,19 @@ Pass its current code as `code` to the administrator session endpoint.
 Keep a protected copy of the seed for recovery. The web form reveals the code
 field after an unsuccessful administrator sign-in.
 
-The Content Security Policy is in report-only mode. Review browser console
-violations on the studio, player and API documentation before enforcing it.
+The enforced Content Security Policy restricts scripts, workers, embedding,
+form destinations and base URLs. The broader media and network policy remains
+in report-only mode. Keep the existing signing secrets when upgrading.
+Sessions issued before this release expire normally. New sessions have
+individual random identifiers, so signing out affects only that login.
+
+## Release checks
+
+Run `npm ci` followed by `npm run check` on Node 22.12+ or 24. This runs
+the regression suite, builds all four entry points and checks the generated
+offline player manifest. Before promoting a deployment, use a test business
+to verify uploads, pairing, offline playback, revocation and administrator
+business creation against the configured private and public stores.
 
 ## Source snapshot
 

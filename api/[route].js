@@ -1,134 +1,350 @@
-import {prepareBrowserSession,endBrowserSession} from '../lib/browser-session.js';
-import {limitPublicRequest} from '../lib/rate-limit.js';
-import {publicTicket,support} from '../lib/support.js';
-import {arrangeAdverts,zones} from '../lib/presentation.js';
-import {createHash,randomUUID} from 'node:crypto';
-import {put,get,head,issueSignedToken,presignUrl} from '@vercel/blob';
-import {handleUpload} from '@vercel/blob/client';
-import {requiredAccess} from '../lib/access.js';
-import {requireAccess,workspacePath,playerStudio,mediaPrefix,validMedia,home} from '../lib/studios.js';
-import {login,accounts,authorize,authorizePlayerStudio,register,directory,profile} from '../lib/accounts.js';
-import {screenKey,device} from '../lib/auth.js';
-import {empty,update,currentList,fail,types} from '../lib/model.js';
+import { mapLimited, playbackEvents, sendError } from '../lib/operations.js';
+import { prepareBrowserSession, endBrowserSession } from '../lib/browser-session.js';
+import { limitPublicRequest } from '../lib/rate-limit.js';
+import { publicTicket, support } from '../lib/support.js';
+import { arrangeAdverts, zones } from '../lib/presentation.js';
+import { createHash, randomUUID } from 'node:crypto';
+import { put, get, head, issueSignedToken, presignUrl } from '@vercel/blob';
+import { handleUpload } from '@vercel/blob/client';
+import { requiredAccess } from '../lib/access.js';
+import {
+  requireAccess,
+  workspacePath,
+  playerStudio,
+  mediaPrefix,
+  validMedia,
+  home,
+} from '../lib/studios.js';
+import {
+  login,
+  accounts,
+  authorize,
+  authorizePlayerStudio,
+  register,
+  directory,
+  profile,
+} from '../lib/accounts.js';
+import { admin, screenKey, device } from '../lib/auth.js';
+import { empty, update, currentList, fail, types } from '../lib/model.js';
 
-async function read(path){const r=await get(path,{access:'private',useCache:false});return r?{data:await new Response(r.stream).json(),etag:r.blob.etag}:null;}
+async function read(path) {
+  const r = await get(path, { access: 'private', useCache: false });
+  return r ? { data: await new Response(r.stream).json(), etag: r.blob.etag } : null;
+}
 
-function publicMediaToken(){
- const token=process.env.SIGNAGE_MEDIA_READ_WRITE_TOKEN;
- if(!token)fail('Public media storage is unavailable.',503);
- return token;
+function publicMediaToken() {
+  const token = process.env.SIGNAGE_MEDIA_READ_WRITE_TOKEN;
+  if (!token) fail('Public media storage is unavailable.', 503);
+  return token;
 }
 let delegation;
-async function mediaURL(pathname){
- if(!delegation||delegation.validUntil<Date.now()+300000)delegation=await issueSignedToken({operations:['get'],validUntil:Date.now()+3600000});
- return (await presignUrl(delegation,{operation:'get',access:'private',pathname})).presignedUrl;
+async function mediaURL(pathname) {
+  if (!delegation || delegation.validUntil < Date.now() + 300000)
+    delegation = await issueSignedToken({ operations: ['get'], validUntil: Date.now() + 3600000 });
+  return (await presignUrl(delegation, { operation: 'get', access: 'private', pathname }))
+    .presignedUrl;
 }
-export default async function handler(req,res){
- res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');
- try{
- const route=req.query.route, b=req.body||{}, method=req.method;
- await prepareBrowserSession(req,res,{verify:!['session','register','health','public-support'].includes(route)});
- if(route==='logout'&&method==='POST')return await endBrowserSession(req,res);
- if(route==='hosting'){const {hosting}=await import('../lib/hosting.js');return res.json(await hosting(req));}
- if(route==='health'&&method==='GET')return res.json({service:'signage',storageConfigured:Boolean(process.env.BLOB_READ_WRITE_TOKEN),publicMediaConfigured:Boolean(process.env.SIGNAGE_MEDIA_READ_WRITE_TOKEN)});
- if(route==='session'&&method==='POST'){await limitPublicRequest(req,res,'login');return res.json({token:await login(b),expires_in:14400});}
- if(route==='register'&&method==='POST'){await limitPublicRequest(req,res,'register');return res.json(await register(b));}
- if(route==='crm-dashboard'&&method==='GET'){
-   const dir=await directory(req);
-   const studios=[];
-   for(let i=0;i<dir.studios.length;i+=8){
-     const batch=await Promise.all(dir.studios.slice(i,i+8).map(async s=>{
-       const workspace=(await read(workspacePath(s.id)))?.data||empty();
-       return {...s,screens:workspace.screens.length,assets:workspace.assets.length,playlists:workspace.playlists.length};
-     }));
-     studios.push(...batch);
-   }
-   return res.json({...dir,studios});
- }
- if(route==='public-support'){if(method!=='POST')fail('Use POST.',405);await limitPublicRequest(req,res,'support');return res.status(201).json(await publicTicket(req));}
- if(route==='support')return res.json(await support(req,await authorize(req,true)));
- if(route==='studios')return res.json(await directory(req));
- if(route==='profile')return await profile(req,res);
- if(route==='accounts')return await accounts(req,res);
- if(route==='upload'&&method==='POST'){
- const ctx=await authorize(req);requireAccess(ctx,'media');
- const out=await handleUpload({token:ctx.studio===home?publicMediaToken():process.env.BLOB_READ_WRITE_TOKEN,request:req,body:b,onBeforeGenerateToken:async pathname=>{if(!validMedia(ctx.studio,pathname))fail('Invalid media path.');return {allowedContentTypes:Object.keys(types),maximumSizeInBytes:250*1024*1024,addRandomSuffix:false,allowOverwrite:false};}});return res.json(out);}
- const ctx=['feed','played'].includes(route)?null:await authorize(req);
- if(ctx?.platformOnly){
-   if(route==='workspace'&&method==='GET')return res.json({...empty(),...ctx,version:'new'});
-   fail('Select a business first.',410);
- }
- if(route==='workspace'&&method==='POST')requireAccess(ctx,requiredAccess(b.action,b.kind));
- if(route==='pair')requireAccess(ctx,'screens');
- if(route==='reports')requireAccess(ctx,'reports');
- const studio=ctx?.studio||playerStudio(route==='feed'?req.query.screen:b.screen);
- const path=workspacePath(studio);
- const state=await read(path);const data=state?.data||empty();
- if(route==='workspace'&&method==='GET'){
- const screens=await Promise.all(data.screens.map(async sc=>({...sc,lastSeen:(await read('status/'+sc.id+'.json'))?.data.time||null})));
- return res.json({...data,screens,...ctx,version:state?.etag||'new'});}
- if(route==='workspace'&&method==='POST'){
- let screenId;
- if(b.action==='screen'){
-   if(b.registrationId!==undefined&&!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(b.registrationId))fail('Invalid screen registration.');
-   screenId=(studio===home?'':studio+'~')+(b.registrationId||randomUUID());
-   const existing=data.screens.find(s=>s.id===screenId);
-   if(existing)return res.json({saved:true,screen:existing.id});
- }
- if(b.version!==(state?.etag||'new'))fail('Another edit was saved. Refresh and try again.',409);
- let uploadedMedia;
- if(b.action==='asset'){if(!validMedia(studio,b.path))fail('Invalid file.');uploadedMedia=await head(b.path,{token:studio===home?publicMediaToken():process.env.BLOB_READ_WRITE_TOKEN});if(uploadedMedia.pathname!==b.path||uploadedMedia.contentType!==b.mime)fail('File type does not match the upload.');}
- update(data,b,screenId||randomUUID());
- if(uploadedMedia&&studio===home)data.assets.find(a=>a.path===b.path).url=uploadedMedia.url;
- try{await put(path,JSON.stringify(data),{access:'private',contentType:'application/json',allowOverwrite:Boolean(state),...(state?{ifMatch:state.etag}:{})});}catch(e){if(/precondition|already exists|already_exists/i.test(e.name+' '+e.message))fail('Workspace changed. Refresh and retry.',409);throw e;}
- return res.json(screenId?{saved:true,screen:screenId}:{saved:true});}
- if(route==='pair'&&method==='POST'){const sc=data.screens.find(x=>x.id===b.id);if(!sc)fail('Screen not found.',404);return res.json({id:sc.id,key:screenKey(sc)});}
- if(route==='preview'&&method==='GET'){const asset=data.assets.find(x=>x.id===req.query.id);if(!asset)fail('Asset not found.',404);return res.json(asset.mime==='text/plain'?{text:asset.text}:{url:asset.url||await mediaURL(asset.path)});}
- if(route==='played'&&method==='POST'){
- const sc=data.screens.find(x=>x.id===b.screen);device(req,sc);
- await authorizePlayerStudio(studio);
- if(!/^[a-f0-9-]{36}$/.test(b.batch)||!Array.isArray(b.events)||b.events.length>200)fail('Invalid playback batch.');
- const events=b.events.map(e=>{
-   const asset=data.assets.find(a=>a.id===e.asset);
-   if(!asset||!Number.isSafeInteger(e.time)||Math.abs(Date.now()-e.time)>86400000)fail('Invalid playback event.');
-   return {asset:asset.name,time:e.time};
- });
- const logPath='reports/'+sc.id+'.json',last=await read(logPath),history=last?.data||{batches:[],events:[]};
- if(history.batches.includes(b.batch))return res.json({received:true});
- const entry={batches:[...history.batches,b.batch].slice(-128),events:[...history.events,...events].slice(-500)};
- try{await put(logPath,JSON.stringify(entry),{access:'private',contentType:'application/json',allowOverwrite:!!last,...(last?{ifMatch:last.etag}:{})});}
- catch(e){if(/precondition|already exists/i.test(e.name+' '+e.message))fail('Concurrent report; retry.',409);throw e;}
- return res.json({received:true});}
- if(route==='reports'&&method==='GET'){
- const records=await Promise.all(data.screens.map(async sc=>((await read('reports/'+sc.id+'.json'))?.data.events||[]).map(e=>({...e,screen:sc.name}))));
- return res.json({events:records.flat().sort((a,b)=>b.time-a.time)});}
- if(route==='feed'&&method==='GET'){
- const sc=data.screens.find(x=>x.id===req.query.screen);device(req,sc);
- await authorizePlayerStudio(studio);
- const key='status/'+sc.id+'.json';const last=await read(key);
- if(!last||Date.now()-last.data.time>=240000)await put(key,JSON.stringify({time:Date.now()}),{access:'private',allowOverwrite:true});
- const list=data.playlists.find(p=>p.id===currentList(sc));
- const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- const usable=new Set(data.assets.filter(a=>(!a.from||a.from<=today)&&(!a.until||a.until>=today)).map(a=>a.id));
- const display=list?.display||{layout:'1',fit:'cover',rotate:0};
- const ad=data.playlists.find(p=>p.id===display.ad);
- const byId=new Map(data.assets.map(a=>[a.id,a]));
- const describe=async id=>{const a=byId.get(id);return {name:a.name,mime:a.mime,...(a.mime==='text/plain'?{text:a.text}:{url:a.url||await mediaURL(a.path)})};};
- const advertsInDate=(ad?.items||[]).filter(i=>usable.has(i.asset));
- const slots=arrangeAdverts((list?.items||[]).filter(i=>usable.has(i.asset)),advertsInDate.map(i=>({...i,advert:true})),display.every);
- const ids=new Set([...slots.map(i=>i.asset),...advertsInDate.map(i=>i.asset),...zones(display.layout).map(z=>display[z]),display.logo].filter(id=>id&&usable.has(id)));
- const sources=Array.from(ids,id=>byId.get(id));
- const revision=createHash('sha256').update(JSON.stringify([sc.name,list?.id,list?.name,display,slots,advertsInDate,sources])).digest('base64url');
- // Refresh temporary media links before the minimum remaining delegation lifetime.
- const period=sources.some(a=>a.path&&!a.url)?Math.floor(Date.now()/180000):0;
- const version=revision+'.'+period;
- res.setHeader('X-Feed-Version',version);
- if(req.headers['x-feed-version']===version)return res.status(204).end();
- const assets=new Map(await Promise.all([...ids].map(async id=>[id,await describe(id)])));
- const items=slots.map(item=>({...item,...assets.get(item.asset)}));
- const adverts=advertsInDate.map(item=>({...item,...assets.get(item.asset)}));
- const regions=Object.fromEntries(['side','bottom','logo'].filter(z=>assets.has(display[z])).map(z=>[z,assets.get(display[z])]));
- return res.json({screen:sc.name,playlist:list?.name||null,revision,items,adverts,display,regions});}
- fail('Unknown endpoint or method.',404);
- }catch(e){if(!e.status)console.error('Signage operation failed:',e.name);return res.status(e.status||502).json({error:e.status?e.message:'Storage operation failed. Check the project storage connection.'});}
+const getOnly = ['GET'],
+  postOnly = ['POST'],
+  both = ['GET', 'POST'];
+const methods = {
+  session: postOnly,
+  register: postOnly,
+  health: getOnly,
+  'public-support': postOnly,
+  logout: postOnly,
+  hosting: getOnly,
+  'crm-dashboard': getOnly,
+  'create-business': postOnly,
+  support: both,
+  studios: both,
+  profile: both,
+  accounts: both,
+  upload: postOnly,
+  workspace: both,
+  pair: postOnly,
+  reports: getOnly,
+  feed: getOnly,
+  played: postOnly,
+  preview: getOnly,
+};
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  try {
+    const route = req.query.route,
+      b = req.body ?? {},
+      method = req.method;
+    if (method === 'POST' && (typeof b !== 'object' || Array.isArray(b)))
+      fail('Expected a JSON object.');
+    if (method === 'POST' && req.body == null && route !== 'logout')
+      fail('Expected a JSON object.');
+    if (typeof route !== 'string' || !Object.hasOwn(methods, route)) fail('Unknown endpoint.', 404);
+    if (!methods[route].includes(method)) {
+      res.setHeader('Allow', methods[route].join(', '));
+      fail('Method not allowed.', 405);
+    }
+    await prepareBrowserSession(req, res, {
+      verify: !['session', 'register', 'health', 'public-support'].includes(route),
+    });
+    if (route === 'logout' && method === 'POST') return await endBrowserSession(req, res);
+    if (route === 'hosting') {
+      const { hosting } = await import('../lib/hosting.js');
+      return res.json(await hosting(req));
+    }
+    if (route === 'health' && method === 'GET')
+      return res.json({
+        service: 'signage',
+        storageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+        publicMediaConfigured: Boolean(process.env.SIGNAGE_MEDIA_READ_WRITE_TOKEN),
+      });
+    if (route === 'session' && method === 'POST') {
+      await limitPublicRequest(req, res, 'login');
+      return res.json({ token: await login(b), expires_in: 14400 });
+    }
+    if (route === 'register' && method === 'POST') {
+      await limitPublicRequest(req, res, 'register');
+      return res.json(await register(b));
+    }
+    if (route === 'create-business' && method === 'POST') {
+      if (admin(req) !== 'admin') fail('Platform administrator access required.', 403);
+      return res.status(201).json(await register(b, { signIn: false }));
+    }
+    if (route === 'crm-dashboard' && method === 'GET') {
+      const dir = await directory(req);
+      const studios = await mapLimited(dir.studios, async (studio) => {
+        const workspace = (await read(workspacePath(studio.id)))?.data || empty();
+        return {
+          ...studio,
+          screens: workspace.screens.length,
+          assets: workspace.assets.length,
+          playlists: workspace.playlists.length,
+        };
+      });
+      return res.json({ ...dir, studios });
+    }
+    if (route === 'public-support') {
+      if (method !== 'POST') fail('Use POST.', 405);
+      await limitPublicRequest(req, res, 'support');
+      return res.status(201).json(await publicTicket(req));
+    }
+    if (route === 'support') return res.json(await support(req, await authorize(req, true)));
+    if (route === 'studios') return res.json(await directory(req));
+    if (route === 'profile') return await profile(req, res);
+    if (route === 'accounts') return await accounts(req, res);
+    if (route === 'upload' && method === 'POST') {
+      const ctx = await authorize(req);
+      requireAccess(ctx, 'media');
+      const out = await handleUpload({
+        token: ctx.studio === home ? publicMediaToken() : process.env.BLOB_READ_WRITE_TOKEN,
+        request: req,
+        body: b,
+        onBeforeGenerateToken: async (pathname) => {
+          if (!validMedia(ctx.studio, pathname)) fail('Invalid media path.');
+          return {
+            allowedContentTypes: Object.keys(types),
+            maximumSizeInBytes: 250 * 1024 * 1024,
+            addRandomSuffix: false,
+            allowOverwrite: false,
+          };
+        },
+      });
+      return res.json(out);
+    }
+    const ctx = ['feed', 'played'].includes(route) ? null : await authorize(req);
+    if (ctx?.platformOnly) {
+      if (route === 'workspace' && method === 'GET')
+        return res.json({ ...empty(), ...ctx, version: 'new' });
+      fail('Select a business first.', 410);
+    }
+    if (route === 'workspace' && method === 'POST')
+      requireAccess(ctx, requiredAccess(b.action, b.kind));
+    if (route === 'pair') requireAccess(ctx, 'screens');
+    if (route === 'reports') requireAccess(ctx, 'reports');
+    const studio = ctx?.studio || playerStudio(route === 'feed' ? req.query.screen : b.screen);
+    const path = workspacePath(studio);
+    const state = await read(path);
+    const data = state?.data || empty();
+    if (route === 'workspace' && method === 'GET') {
+      const screens = await mapLimited(data.screens, async (sc) => ({
+        ...sc,
+        lastSeen: (await read('status/' + sc.id + '.json'))?.data.time || null,
+      }));
+      return res.json({ ...data, screens, ...ctx, version: state?.etag || 'new' });
+    }
+    if (route === 'workspace' && method === 'POST') {
+      let screenId;
+      if (b.action === 'screen') {
+        if (
+          b.registrationId !== undefined &&
+          !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+            b.registrationId
+          )
+        )
+          fail('Invalid screen registration.');
+        screenId = (studio === home ? '' : studio + '~') + (b.registrationId || randomUUID());
+        const existing = data.screens.find((s) => s.id === screenId);
+        if (existing) return res.json({ saved: true, screen: existing.id });
+      }
+      if (b.version !== (state?.etag || 'new'))
+        fail('Another edit was saved. Refresh and try again.', 409);
+      let uploadedMedia;
+      if (b.action === 'asset') {
+        if (!validMedia(studio, b.path)) fail('Invalid file.');
+        uploadedMedia = await head(b.path, {
+          token: studio === home ? publicMediaToken() : process.env.BLOB_READ_WRITE_TOKEN,
+        });
+        if (uploadedMedia.pathname !== b.path || uploadedMedia.contentType !== b.mime)
+          fail('File type does not match the upload.');
+      }
+      update(data, b, screenId || randomUUID());
+      if (uploadedMedia && studio === home)
+        data.assets.find((a) => a.path === b.path).url = uploadedMedia.url;
+      try {
+        await put(path, JSON.stringify(data), {
+          access: 'private',
+          contentType: 'application/json',
+          allowOverwrite: Boolean(state),
+          ...(state ? { ifMatch: state.etag } : {}),
+        });
+      } catch (e) {
+        if (/precondition|already exists|already_exists/i.test(e.name + ' ' + e.message))
+          fail('Workspace changed. Refresh and retry.', 409);
+        throw e;
+      }
+      return res.json(screenId ? { saved: true, screen: screenId } : { saved: true });
+    }
+    if (route === 'pair' && method === 'POST') {
+      const sc = data.screens.find((x) => x.id === b.id);
+      if (!sc) fail('Screen not found.', 404);
+      return res.json({ id: sc.id, key: screenKey(sc) });
+    }
+    if (route === 'preview' && method === 'GET') {
+      const asset = data.assets.find((x) => x.id === req.query.id);
+      if (!asset) fail('Asset not found.', 404);
+      return res.json(
+        asset.mime === 'text/plain'
+          ? { text: asset.text }
+          : { url: asset.url || (await mediaURL(asset.path)) }
+      );
+    }
+    if (route === 'played' && method === 'POST') {
+      const sc = data.screens.find((x) => x.id === b.screen);
+      device(req, sc);
+      await authorizePlayerStudio(studio);
+      const events = playbackEvents(b, data.assets);
+      const logPath = 'reports/' + sc.id + '.json',
+        last = await read(logPath),
+        history = last?.data || { batches: [], events: [] };
+      if (history.batches.includes(b.batch)) return res.json({ received: true });
+      const entry = {
+        batches: [...history.batches, b.batch].slice(-128),
+        events: [...history.events, ...events].slice(-500),
+      };
+      try {
+        await put(logPath, JSON.stringify(entry), {
+          access: 'private',
+          contentType: 'application/json',
+          allowOverwrite: !!last,
+          ...(last ? { ifMatch: last.etag } : {}),
+        });
+      } catch (e) {
+        if (/precondition|already exists/i.test(e.name + ' ' + e.message))
+          fail('Concurrent report; retry.', 409);
+        throw e;
+      }
+      return res.json({ received: true });
+    }
+    if (route === 'reports' && method === 'GET') {
+      const records = await mapLimited(data.screens, async (sc) =>
+        ((await read('reports/' + sc.id + '.json'))?.data.events || []).map((e) => ({
+          ...e,
+          screen: sc.name,
+        }))
+      );
+      return res.json({ events: records.flat().sort((a, b) => b.time - a.time) });
+    }
+    if (route === 'feed' && method === 'GET') {
+      const sc = data.screens.find((x) => x.id === req.query.screen);
+      device(req, sc);
+      await authorizePlayerStudio(studio);
+      const key = 'status/' + sc.id + '.json';
+      const last = await read(key);
+      if (!last || Date.now() - last.data.time >= 240000)
+        await put(key, JSON.stringify({ time: Date.now() }), {
+          access: 'private',
+          allowOverwrite: true,
+        });
+      const list = data.playlists.find((p) => p.id === currentList(sc));
+      const today = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/London',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date());
+      const usable = new Set(
+        data.assets
+          .filter((a) => (!a.from || a.from <= today) && (!a.until || a.until >= today))
+          .map((a) => a.id)
+      );
+      const display = list?.display || { layout: '1', fit: 'cover', rotate: 0 };
+      const ad = data.playlists.find((p) => p.id === display.ad);
+      const byId = new Map(data.assets.map((a) => [a.id, a]));
+      const describe = async (id) => {
+        const a = byId.get(id);
+        return {
+          name: a.name,
+          mime: a.mime,
+          ...(a.mime === 'text/plain'
+            ? { text: a.text }
+            : { url: a.url || (await mediaURL(a.path)) }),
+        };
+      };
+      const advertsInDate = (ad?.items || []).filter((i) => usable.has(i.asset));
+      const slots = arrangeAdverts(
+        (list?.items || []).filter((i) => usable.has(i.asset)),
+        advertsInDate.map((i) => ({ ...i, advert: true })),
+        display.every
+      );
+      const ids = new Set(
+        [
+          ...slots.map((i) => i.asset),
+          ...advertsInDate.map((i) => i.asset),
+          ...zones(display.layout).map((z) => display[z]),
+          display.logo,
+        ].filter((id) => id && usable.has(id))
+      );
+      const sources = Array.from(ids, (id) => byId.get(id));
+      const revision = createHash('sha256')
+        .update(
+          JSON.stringify([sc.name, list?.id, list?.name, display, slots, advertsInDate, sources])
+        )
+        .digest('base64url');
+      // Refresh temporary media links before the minimum remaining delegation lifetime.
+      const period = sources.some((a) => a.path && !a.url) ? Math.floor(Date.now() / 180000) : 0;
+      const version = revision + '.' + period;
+      res.setHeader('X-Feed-Version', version);
+      if (req.headers['x-feed-version'] === version) return res.status(204).end();
+      const assets = new Map(await mapLimited([...ids], async (id) => [id, await describe(id)]));
+      const items = slots.map((item) => ({ ...item, ...assets.get(item.asset) }));
+      const adverts = advertsInDate.map((item) => ({ ...item, ...assets.get(item.asset) }));
+      const regions = Object.fromEntries(
+        ['side', 'bottom', 'logo']
+          .filter((z) => assets.has(display[z]))
+          .map((z) => [z, assets.get(display[z])])
+      );
+      return res.json({
+        screen: sc.name,
+        playlist: list?.name || null,
+        revision,
+        items,
+        adverts,
+        display,
+        regions,
+      });
+    }
+    fail('Unknown endpoint or method.', 404);
+  } catch (e) {
+    return sendError(res, e, 'Storage operation failed. Check the project storage connection.');
+  }
 }
