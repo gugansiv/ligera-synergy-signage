@@ -263,3 +263,22 @@ After the first change, the private Blob record at
 this record during migrations. Deleting it or reverting to a release without
 this feature could reinstate the original credential. The separate café site
 does not use this record.
+
+## Customer accounts and screen approvals
+
+Customers can use **My profile → Change password** in a signed-in browser. Changing a password ends other sessions. Changing the username still requires the current password.
+
+The first screen is free. Each additional screen costs £2 per month. Requests appear on the platform dashboard and in Support. Send the payment link from the screen ticket. After checking the payment, open **Screens → Review request** and confirm payment to approve that screen or issue a single-use key. Unused keys expire in seven days. Billing and renewal checks are manual.
+
+## Browser regression checks
+
+After `npm run check`, run these from the repository root in a Python virtual environment. The tests use mock API responses and local build files. Set `CHROMIUM_PATH` to use an installed Chromium executable instead of downloading one.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python test/browser/admin-device.py
+python test/browser/studio-flows.py
+```
+
+The checks cover mobile administrator sign-in, desktop and mobile customer password changes, screen requests, payment links, key issuance and schedule conflicts. They do not submit real payments or change live accounts.
