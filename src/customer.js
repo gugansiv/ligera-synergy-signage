@@ -385,6 +385,16 @@ export function customer({
           ],
           d.fit || 'cover'
         ) +
+        '</select></label><label>Content rotation<select name="rotate">' +
+        options(
+          [
+            { id: '0', name: 'Landscape (0°)' },
+            { id: '90', name: 'Portrait (90°)' },
+            { id: '180', name: 'Landscape (180°)' },
+            { id: '270', name: 'Portrait (270°)' },
+          ],
+          String(d.rotate || 0)
+        ) +
         '</select></label><label>Transition<select name="fade">' +
         options(
           [
@@ -411,6 +421,7 @@ export function customer({
           rotate: 0,
           ...d,
           ...values,
+          rotate: Number(values.rotate),
           fade: values.fade === 'on',
           sound: values.sound === 'on',
         };
@@ -419,6 +430,13 @@ export function customer({
         const data = settings(),
           [cols, rows, areas] = layouts[data.layout],
           parts = zones(data.layout);
+        const portrait = data.rotate % 180 !== 0;
+        canvas.style.aspectRatio = portrait ? '9 / 16' : '16 / 9';
+        canvas.style.maxWidth = portrait ? '360px' : '';
+        panel.querySelector('#targets').textContent =
+          'Layout preview · ' + (portrait ? '9:16' : '16:9') +
+          ' · Muted. Publishing updates this playlist everywhere it is assigned. ' +
+          (affected.length ? affected.map((s) => s.name).join(', ') : 'No screens assigned.');
         for (const z of ['side', 'bottom'])
           editor.elements[z].closest('label').hidden = !parts.includes(z);
         panel
