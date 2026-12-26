@@ -4,7 +4,7 @@ import { localLink } from '../lib/local-link.js';
 import { sendError } from '../lib/operations.js';
 import { prepareBrowserSession } from '../lib/browser-session.js';
 import { limitPublicRequest } from '../lib/rate-limit.js';
-import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import { get, put, BlobPreconditionFailedError } from '../lib/storage.js';
 import { requireAccess, workspacePath, home } from '../lib/studios.js';
 import { authorize, authorizePlayerStudio } from '../lib/accounts.js';
 import { screenKey } from '../lib/auth.js';

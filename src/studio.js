@@ -1338,35 +1338,55 @@ async function act(action, id, kind) {
     form(
       'Upload media',
       label(
-        (state.studio && state.studio !== 'cafe' ? 'Private' : 'Public') +
+        (state.mediaStorage === 'r2' || (state.studio && state.studio !== 'cafe') ? 'Private' : 'Public') +
           ' image or video · up to 250 MB',
         '<input type="file" name="file" accept="' + Object.keys(types).join(',') + '" required>'
       ) + '<progress id="progress" max="100" value="0"></progress>',
       'Upload',
       async (fd) => {
         const f = fd.get('file');
-        if (!types[f.type] || f.size > 250 * 1024 * 1024)
+        if (!types[f.type] || !f.size || f.size > 250 * 1024 * 1024)
           throw Error('Choose a supported image or video under 250 MB.');
         const tenant = state.studio && state.studio !== 'cafe' ? state.studio : '';
         const path =
           'media/' + (tenant ? tenant + '/' : '') + crypto.randomUUID() + '.' + types[f.type];
+        const storage = state.mediaStorage === 'r2' ? 'r2' : undefined;
         try {
-          const { upload } = await import('@vercel/blob/client');
-          await upload(path, f, {
-            access: tenant ? 'private' : 'public',
-            handleUploadUrl: '/api/upload',
-            headers: {
-              'x-studio-browser': '1',
-              'x-access-token': token === 'browser' ? '' : token,
-              'x-studio': tenant || 'cafe',
-            },
-            multipart: f.size > 5 * 1024 * 1024,
-            onUploadProgress: (p) => ($('#progress').value = p.percentage),
-          });
+          if (storage === 'r2') {
+            const { uploadUrl } = await api('upload', {
+              provider: storage, pathname: path, mime: f.type, size: f.size,
+            }, tenant || 'cafe');
+            await new Promise((resolve, reject) => {
+              const xhr = new XMLHttpRequest();
+              xhr.open('PUT', uploadUrl);
+              xhr.timeout = 1800000;
+              xhr.setRequestHeader('Content-Type', f.type);
+              xhr.setRequestHeader('If-None-Match', '*');
+              xhr.upload.onprogress = (e) => {
+                if (e.lengthComputable) $('#progress').value = (100 * e.loaded) / e.total;
+              };
+              xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject();
+              xhr.onerror = xhr.onabort = xhr.ontimeout = reject;
+              xhr.send(f);
+            });
+          } else {
+            const { upload } = await import('@vercel/blob/client');
+            await upload(path, f, {
+              access: tenant ? 'private' : 'public',
+              handleUploadUrl: '/api/upload',
+              headers: {
+                'x-studio-browser': '1',
+                'x-access-token': token === 'browser' ? '' : token,
+                'x-studio': tenant || 'cafe',
+              },
+              multipart: f.size > 5 * 1024 * 1024,
+              onUploadProgress: (p) => ($('#progress').value = p.percentage),
+            });
+          }
         } catch {
           throw Error('The upload failed. Check your connection and try again.');
         }
-        await save({ action: 'asset', name: f.name.slice(0, 100), mime: f.type, path });
+        await save({ action: 'asset', name: f.name.slice(0, 100), mime: f.type, path, storage });
       }
     );
   if (action === 'playlist') customerTools().playlist(id);
