@@ -22,7 +22,8 @@ import { limitPublicRequest } from '../lib/rate-limit.js';
 import { publicTicket, support, screenTicket } from '../lib/support.js';
 import { arrangeAdverts, zones } from '../lib/presentation.js';
 import { createHash, randomUUID } from 'node:crypto';
-import { get, head, issueSignedToken, presignUrl } from '@vercel/blob';
+import { checkImport, get, head, issueSignedToken, presignUrl } from '../lib/storage.js';
+import { r2Config, r2URL, r2Head, r2WriteEnabled, MAX_MEDIA, mediaLocation } from '../lib/r2-media.js';
 import { handleUpload } from '@vercel/blob/client';
 import { may, requiredAccess } from '../lib/access.js';
 import {
@@ -61,6 +62,12 @@ async function mediaURL(pathname) {
     delegation = await issueSignedToken({ operations: ['get'], validUntil: Date.now() + 3600000 });
   return (await presignUrl(delegation, { operation: 'get', access: 'private', pathname }))
     .presignedUrl;
+}
+async function assetURL(studio, asset) {
+  if (asset.storage !== 'r2') return asset.url || mediaURL(asset.path);
+  if (!validMedia(studio, asset.path)) fail('Invalid media path.');
+  if (!r2Config()) fail('Cloudflare R2 media storage is unavailable.', 503);
+  return r2URL('GET', asset.path, asset.mime);
 }
 const getOnly = ['GET'],
   postOnly = ['POST'],
@@ -105,12 +112,17 @@ export default async function handler(req, res) {
       res.setHeader('Allow', methods[route].join(', '));
       fail('Method not allowed.', 405);
     }
+    const postgres = process.env.SIGNAGE_RECORD_STORE === 'postgres';
+    const storageConfigured = postgres
+      ? Boolean(process.env.DATABASE_URL?.trim() &&
+          (process.env.SIGNAGE_SECRET?.trim() || process.env.BLOB_READ_WRITE_TOKEN?.trim()))
+      : Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
     // A successful preview build does not guarantee its storage integration is connected.
     if (
       process.env.VERCEL_ENV === 'preview' &&
       route !== 'health' &&
       route !== 'logout' &&
-      !process.env.BLOB_READ_WRITE_TOKEN?.trim()
+      !storageConfigured
     ) {
       return res.status(503).json({
         code: 'PREVIEW_STORAGE_MISSING',
@@ -142,10 +154,21 @@ export default async function handler(req, res) {
       const { hosting } = await import('../lib/hosting.js');
       return res.json(await hosting(req));
     }
+    if (route === 'health' && postgres) {
+      try {
+        if (!storageConfigured) throw Error();
+        await checkImport();
+      } catch {
+        return res.status(503).json({ service: 'signage', storageConfigured, recordsReady: false });
+      }
+    }
     if (route === 'health' && method === 'GET')
       return res.json({
         service: 'signage',
-        storageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+        storageConfigured,
+        ...(postgres ? { recordsReady: true } : {}),
+        r2MediaConfigured: Boolean(r2Config()),
+        r2WriteEnabled: r2WriteEnabled(),
         publicMediaConfigured: Boolean(process.env.SIGNAGE_MEDIA_READ_WRITE_TOKEN),
       });
     if (route === 'session' || route === 'admin-session') {
@@ -197,6 +220,20 @@ export default async function handler(req, res) {
     if (route === 'upload' && method === 'POST') {
       const ctx = await authorize(req);
       requireAccess(ctx, 'media');
+      if (r2WriteEnabled()) {
+        if (b.provider !== 'r2') fail('Refresh Studio to upload using R2.', 409);
+        if (
+          !validMedia(ctx.studio, b.pathname) ||
+          !b.mime ||
+          mediaLocation(b.pathname) !== b.mime ||
+          !Number.isSafeInteger(b.size) ||
+          b.size < 1 ||
+          b.size > MAX_MEDIA
+        ) fail('Invalid media upload.');
+        if (!r2Config()) fail('Cloudflare R2 media storage is unavailable.', 503);
+        return res.json({ uploadUrl: r2URL('PUT', b.pathname, b.mime, b.size) });
+      }
+      if (b.provider === 'r2') fail('Refresh Studio to continue uploading.', 409);
       const out = await handleUpload({
         token: ctx.studio === home ? publicMediaToken() : process.env.BLOB_READ_WRITE_TOKEN,
         request: req,
@@ -251,6 +288,7 @@ export default async function handler(req, res) {
         screens: screens.map(publicScreen),
         ...ctx,
         ...(summary && screens.length ? { deferredStatus: true } : {}),
+        mediaStorage: r2WriteEnabled() ? 'r2' : 'blob',
         wifiKey: may(ctx, 'screens') && may(ctx, 'media') ? sign('wifi-link.' + studio) : undefined,
         version: state?.etag || 'new',
       });
@@ -279,14 +317,25 @@ export default async function handler(req, res) {
       let uploadedMedia;
       if (b.action === 'asset') {
         if (!validMedia(studio, b.path)) fail('Invalid file.');
-        uploadedMedia = await head(b.path, {
-          token: studio === home ? publicMediaToken() : process.env.BLOB_READ_WRITE_TOKEN,
-        });
+        if (data.assets.some((a) => a.path === b.path)) fail('Media already registered.', 409);
+        if (b.storage !== (r2WriteEnabled() ? 'r2' : undefined))
+          fail('Storage configuration changed. Refresh Studio to continue.', 409);
+        if (b.storage === 'r2') {
+          if (!r2Config()) fail('Cloudflare R2 media storage is unavailable.', 503);
+          if (!b.mime || mediaLocation(b.path) !== b.mime) fail('Invalid media type.');
+          uploadedMedia = await r2Head(b.path, b.mime);
+        } else {
+          uploadedMedia = await head(b.path, {
+            token: studio === home ? publicMediaToken() : process.env.BLOB_READ_WRITE_TOKEN,
+          });
+        }
         if (uploadedMedia.pathname !== b.path || uploadedMedia.contentType !== b.mime)
           fail('File type does not match the upload.');
       }
       const result = applyCommand(data, b, screenId || randomUUID(), ctx);
-      if (uploadedMedia && studio === home)
+      if (uploadedMedia && b.storage === 'r2')
+        data.assets.find((a) => a.path === b.path).storage = 'r2';
+      else if (uploadedMedia && studio === home)
         data.assets.find((a) => a.path === b.path).url = uploadedMedia.url;
       try {
         await writeSnapshot(path, data, state);
@@ -317,7 +366,7 @@ export default async function handler(req, res) {
       return res.json(
         asset.mime === 'text/plain'
           ? { text: asset.text }
-          : { url: asset.url || (await mediaURL(asset.path)) }
+          : { url: await assetURL(studio, asset) }
       );
     }
     if (route === 'played' && method === 'POST') {
@@ -387,7 +436,7 @@ export default async function handler(req, res) {
           mime: a.mime,
           ...(a.mime === 'text/plain'
             ? { text: a.text }
-            : { url: a.url || (await mediaURL(a.path)) }),
+            : { url: await assetURL(studio, a) }),
         };
       };
       const enabled = (i) => usable.has(i.asset) && eligible(i, sc.id, now);
